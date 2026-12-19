@@ -30,6 +30,6 @@ mkdir -p "$(dirname "$NOTES")"
 	printf '%s\n\n' \
 		'Do not flash BOOT or RECOVERY until booting this build has been confirmed on hardware. Keep a recovery path through Samsung Download Mode using Odin/heimdall.'
 	printf '## Open TODOs\n\n'
-	cat "$ROOT/TODO.md"
+	sed '1{/^# Open TODOs$/d;}' "$ROOT/TODO.md"
 } > "$NOTES"
 echo "$NOTES"

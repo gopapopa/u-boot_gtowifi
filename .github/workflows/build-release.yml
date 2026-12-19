@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       uboot_ref:
-        description: U-Boot tag, branch, or full commit SHA
+        description: U-Boot tag, branch, or full commit SHA (empty uses UBOOT_DEFAULT_REF from sources.lock)
         required: false
-        default: v2026.10
+        default: ""
         type: string
       release:
         description: Create a prerelease after a successful verified build
@@ -35,7 +35,6 @@ jobs:
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
     env:
-      UBOOT_REF: ${{ inputs.uboot_ref || 'v2026.10' }}
       CROSS_COMPILE: aarch64-linux-gnu-
       CC: ccache aarch64-linux-gnu-gcc
       OUT_DIR: ${{ github.workspace }}/out
@@ -43,13 +42,27 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Resolve pinned defaults from sources.lock
+        env:
+          REQUESTED_UBOOT_REF: ${{ inputs.uboot_ref }}
+        run: |
+          uboot_default=$(awk -F= '$1 == "UBOOT_DEFAULT_REF" {print $2}' sources.lock)
+          msm_id=$(awk -F= '$1 == "GTOWIFI_QCOM_MSM_ID" {print $2}' sources.lock)
+          board_id=$(awk -F= '$1 == "GTOWIFI_QCOM_BOARD_ID" {print $2}' sources.lock)
+          for value in "$uboot_default" "$msm_id" "$board_id"; do
+            [[ -n "$value" ]] || { echo "Missing pinned value in sources.lock" >&2; exit 1; }
+          done
+          echo "UBOOT_REF=${REQUESTED_UBOOT_REF:-$uboot_default}" >> "$GITHUB_ENV"
+          echo "GTOWIFI_QCOM_MSM_ID=$msm_id" >> "$GITHUB_ENV"
+          echo "GTOWIFI_QCOM_BOARD_ID=$board_id" >> "$GITHUB_ENV"
+
       - name: Cache compiler and U-Boot clone
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ${{ runner.temp }}/.cache/ccache
             ${{ runner.temp }}/.cache/u-boot.git
-          key: ${{ runner.os }}-build-${{ hashFiles('sources.lock') }}-${{ env.UBOOT_REF }}
+          key: ${{ runner.os }}-build-${{ hashFiles('sources.lock') }}-${{ inputs.uboot_ref || 'lock-default' }}
           restore-keys: |
             ${{ runner.os }}-build-${{ hashFiles('sources.lock') }}-
 
@@ -134,8 +147,6 @@ jobs:
       - name: Verify outputs
         env:
           ARTIFACT_TAG: ${{ steps.meta.outputs.tag }}
-          GTOWIFI_QCOM_MSM_ID: "354"
-          GTOWIFI_QCOM_BOARD_ID: "8"
         run: scripts/verify.sh
 
       - name: Generate release notes
