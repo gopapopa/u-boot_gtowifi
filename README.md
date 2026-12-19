@@ -13,9 +13,14 @@ SDM439-compatible GCC patch for gtowifi UART2 and SDCC clocks and a TLMM
 driver matching the target's `qcom,msm8917-pinctrl` compatible are included
 and compile. The board DTS and include graph come from the pinned gtowifi
 Linux tree, with a QCDT binman overlay and a `qcom_defconfig`-derived target
-defconfig. The pinned U-Boot/lk2nd build, image packaging, and static verifier
-pass locally; memory handoff and hardware boot remain unverified. No
-unverified SoC-wide hardware data is inferred.
+defconfig. The Android boot image passes `lk2nd.pass-simplefb=xrgb8888` on its
+header cmdline so lk2nd converts the active MDP5 splash pipe and buffer to
+32 bpp; the DTS describes that buffer as `x8r8g8b8` with a 4-byte stride.
+`CONFIG_BUTTON_REMAP_PHONE_KEYS=y` maps the phone volume and power keys to
+menu keys. The pinned U-Boot/lk2nd build, image packaging, and static verifier
+pass locally. Source review matches the lk2nd memory-handoff and simplefb
+paths, but hardware boot, display output, and button input remain unverified.
+No unverified SoC-wide hardware data is inferred.
 See [TODO.md](TODO.md) and
 [patches/README.md](patches/README.md).
 
@@ -81,6 +86,10 @@ Odin/heimdall. CI never communicates with or flashes a device.
   and kernel offset `0x8000`; the verifier checks its header, embedded kernel,
   QCDT v2 tuple, and embedded DTB identifiers. The raw AArch64 `u-boot.bin`
   is a separate build output.
+- The Android boot image header carries `cmdline = "lk2nd.pass-simplefb=xrgb8888"`.
+  lk2nd uses it to switch the preserved MDP5 pipe and framebuffer to 32 bpp
+  before U-Boot starts; the matching simple-framebuffer node is `x8r8g8b8`
+  with stride `800 * 4` and size `1280 * 800 * 4`.
 - QCDT identifiers are sourced from lk2nd's gtowifi DTS:
   `QCOM_ID_SDM429` = 354 and `QCOM_BOARD_ID_MTP` = 8, both with variant 0.
 - `boot-v2.img` is omitted because this pipeline does not build an lk2nd
@@ -114,7 +123,7 @@ currently available `lineage-22.2` revisions are used only for cross-checks.
 | LineageOS lk2nd | `lineage-23.2`, `0cacc9443a9bdccd15a2ab4c4913fa57691e3453`; board IDs and lk2nd build | BSD-3-Clause |
 | yarons/gtowifi_lineageos | `lineage-23.2`, `a6ba84c381cd838dde9e7f285e73f651d579ed69`; layout checker, image layout, boot-device data | Android/device files retain their source license; checker used as-is |
 | yarons/linux_msm89x7 | `gtowifi/android-7.2.8-r21`, `bfc65082a3642a2f1448e942e573fea4f51518d9`; device DTS reference | DTS declares BSD-3-Clause |
-| gtowifi board DTS support | `patches/gtowifi/02-sdm429-board-support.patch`; board DTS, SoC/PMIC/QDSP6 include graph and bindings; source paths and SHA-256 values in `sources.lock` | Original per-file SPDX identifiers retained |
+| gtowifi board DTS support | `patches/gtowifi/02-sdm429-board-support.patch`; board DTS, SoC/PMIC/QDSP6 include graph and bindings, U-Boot overlay with the 32 bpp display cmdline, and defconfig with phone-key remapping; source paths and SHA-256 values in `sources.lock` | Original per-file SPDX identifiers retained |
 | Linux mainline GCC | commit `01501348095533e86c662735e2b45e32950f77a6`; `gcc-sdm439` descriptor and shared UART/SDCC clock data | GPL-2.0-only; source files and SHA-256 values pinned in `sources.lock` |
 | gtowifi GCC adapter | `patches/gtowifi/01-sdm439-gcc-clocks.patch`; only UART2 and SDCC1/2 subset | GPL-2.0-only; derived clock data and source commit are documented in the patch |
 | gtowifi TLMM adapter | `patches/msm8917/01-msm8917-pinctrl.patch`; exact target-DTS compatible and matching target-kernel pinctrl source | U-Boot contribution based on Reza Kurniawan's pinned patch; GPL-2.0-only |
@@ -138,13 +147,14 @@ metadata. Do not merge sources with incompatible terms without review.
 ## Outstanding blockers and hardware-only checks
 
 See [TODO.md](TODO.md). U-Boot and the target DTB compile, and the complete
-image verifier passes, but successful runtime memory discovery and the
-lk2nd-to-U-Boot handoff are not established.
+image verifier passes. Source review matches the lk2nd memory-handoff and
+simplefb code paths, but successful runtime memory discovery and the
+lk2nd-to-U-Boot handoff are not established on hardware.
 Physical-device verification remains required before any release is treated
 as bootable.
 
 Only a physical device can establish: successful handoff from Samsung
-bootloader through lk2nd to U-Boot; correct DTB selection and peripheral
-initialization; the actual signer/footer acceptance of the combined image;
-EL1/EL2 entry behavior; and recovery behavior. Do not infer these from a build
-or QEMU skip.
+bootloader through lk2nd to U-Boot; correct DTB selection, memory sizing, and
+peripheral initialization; display output and button input; the actual
+signer/footer acceptance of the combined image; EL1/EL2 entry behavior; and
+recovery behavior. Do not infer these from a build or QEMU skip.
