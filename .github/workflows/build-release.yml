@@ -1,0 +1,231 @@
+name: Build and verify U-Boot
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      uboot_ref:
+        description: U-Boot tag, branch, or full commit SHA
+        required: false
+        default: v2026.10
+        type: string
+      release:
+        description: Create a prerelease after a successful verified build
+        required: false
+        default: false
+        type: boolean
+      tag:
+        description: Optional release tag; generated automatically when omitted
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    env:
+      UBOOT_REF: ${{ inputs.uboot_ref || 'v2026.10' }}
+      CROSS_COMPILE: aarch64-linux-gnu-
+      CC: ccache aarch64-linux-gnu-gcc
+      OUT_DIR: ${{ github.workspace }}/out
+      BUILD_ROOT: ${{ runner.temp }}/u-boot-build
+      UBOOT_CACHE: ${{ runner.temp }}/.cache/u-boot.git
+      CCACHE_DIR: ${{ runner.temp }}/.cache/ccache
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Cache compiler and U-Boot clone
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ${{ runner.temp }}/.cache/ccache
+            ${{ runner.temp }}/.cache/u-boot.git
+          key: ${{ runner.os }}-build-${{ hashFiles('sources.lock') }}-${{ env.UBOOT_REF }}
+          restore-keys: |
+            ${{ runner.os }}-build-${{ hashFiles('sources.lock') }}-
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential ccache device-tree-compiler file flex \
+            gcc-aarch64-linux-gnu gcc-arm-none-eabi git libgnutls28-dev \
+            libfdt-dev libssl-dev make mkbootimg android-sdk-libsparse-utils \
+            binutils-aarch64-linux-gnu python3 python3-cryptography \
+            python3-pyelftools python3-pyasn1 python3-pycryptodome \
+            python3-setuptools swig
+          mkdir -p "$CCACHE_DIR" "$(dirname "$UBOOT_CACHE")"
+          ccache -M 2G
+          if [[ ! -d "$UBOOT_CACHE" ]]; then
+            git clone --bare --filter=blob:none \
+              https://github.com/u-boot/u-boot.git "$UBOOT_CACHE"
+          fi
+
+      - name: Fetch pinned image-layout checker
+        run: |
+          git clone --filter=blob:none --no-checkout \
+            "$(awk -F= '$1 == "GTOWIFI_LINEAGE_URL" {print $2}' sources.lock)" \
+            "$RUNNER_TEMP/gtowifi-lineage"
+          git -C "$RUNNER_TEMP/gtowifi-lineage" fetch --depth=1 origin \
+            "$(awk -F= '$1 == "GTOWIFI_LINEAGE_COMMIT" {print $2}' sources.lock)"
+          git -C "$RUNNER_TEMP/gtowifi-lineage" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/gtowifi-lineage" rev-parse HEAD)" = \
+            "$(awk -F= '$1 == "GTOWIFI_LINEAGE_COMMIT" {print $2}' sources.lock)"
+          echo "GTOWIFI_SOURCE_DIR=$RUNNER_TEMP/gtowifi-lineage" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned Android image tools
+        run: |
+          for spec in \
+            "MKBOOTIMG_URL MKBOOTIMG_COMMIT mkbootimg" \
+            "AVB_URL AVB_COMMIT avb"; do
+            read -r url_key commit_key dir <<< "$spec"
+            url=$(awk -F= -v key="$url_key" '$1 == key {print $2}' sources.lock)
+            commit=$(awk -F= -v key="$commit_key" '$1 == key {print $2}' sources.lock)
+            git clone --filter=blob:none --no-checkout "$url" "$RUNNER_TEMP/$dir"
+            git -C "$RUNNER_TEMP/$dir" fetch --depth=1 origin "$commit"
+            git -C "$RUNNER_TEMP/$dir" checkout --detach FETCH_HEAD
+            test "$(git -C "$RUNNER_TEMP/$dir" rev-parse HEAD)" = "$commit"
+          done
+          echo "MKBOOTIMG_PY=$RUNNER_TEMP/mkbootimg/mkbootimg.py" >> "$GITHUB_ENV"
+          echo "UNPACK_BOOTIMG_PY=$RUNNER_TEMP/mkbootimg/unpack_bootimg.py" >> "$GITHUB_ENV"
+          echo "AVBTOOL_PY=$RUNNER_TEMP/avb/avbtool.py" >> "$GITHUB_ENV"
+
+      - name: Build U-Boot and lk2nd
+        run: scripts/build.sh
+
+      - name: Determine artifact tag
+        id: meta
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"
+          elif [[ -n "$REQUESTED_TAG" ]]; then
+            tag="$REQUESTED_TAG"
+          else
+            version=$(cat out/uboot-version.txt)
+            tag="v${version}-gtowifi.$(date -u +%Y%m%d).${GITHUB_RUN_NUMBER}"
+          fi
+          if [[ ! "$tag" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid artifact/release tag: $tag" >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Package images
+        env:
+          ARTIFACT_TAG: ${{ steps.meta.outputs.tag }}
+        run: scripts/pack-images.sh
+
+      - name: Verify outputs
+        env:
+          ARTIFACT_TAG: ${{ steps.meta.outputs.tag }}
+          GTOWIFI_QCOM_MSM_ID: "354"
+          GTOWIFI_QCOM_BOARD_ID: "8"
+        run: scripts/verify.sh
+
+      - name: Generate release notes
+        env:
+          ARTIFACT_TAG: ${{ steps.meta.outputs.tag }}
+        run: scripts/release-notes.sh
+
+      - name: Upload verified artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: u-boot-gtowifi-${{ steps.meta.outputs.tag }}
+          path: |
+            out/artifacts/u-boot-gtowifi-*
+            out/artifacts/release-notes.md
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build-verify
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.release)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.build-verify.outputs.tag }}
+    steps:
+      - name: Check out repository history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Download verified artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: u-boot-gtowifi-${{ needs.build-verify.outputs.tag }}
+          path: release-artifacts
+
+      - name: Create or validate annotated tag
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/* ]]; then
+            tag_object=$(git cat-file -t "refs/tags/$TAG")
+            if [[ "$tag_object" != tag ]]; then
+              echo "Pushed release tag $TAG is not annotated." >&2
+              exit 1
+            fi
+            tagged_commit=$(git rev-parse "$TAG^{commit}")
+            if [[ "$tagged_commit" != "$GITHUB_SHA" ]]; then
+              echo "Release tag $TAG does not point at the triggering commit." >&2
+              exit 1
+            fi
+          else
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+              echo "Refusing to overwrite existing tag $TAG." >&2
+              exit 1
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "U-Boot gtowifi $TAG"
+            git push origin "refs/tags/$TAG"
+          fi
+
+      - name: Create draft prerelease and upload assets
+        run: |
+          prefix="release-artifacts/u-boot-gtowifi-$TAG"
+          assets=(
+            "$prefix-boot.img"
+            "$prefix-boot-fastboot-v0.img"
+            "$prefix-u-boot.bin"
+            "$prefix-u-boot.dtb"
+            "$prefix-u-boot.elf"
+            "$prefix-u-boot.config"
+            "$prefix-SHA256SUMS"
+            "$prefix-verify-report.txt"
+            "$prefix-build.log"
+            "$prefix-build-provenance.txt"
+            "$prefix-packaging-notes.txt"
+          )
+          if [[ -s "$prefix-aboot.img" ]]; then
+            assets+=("$prefix-aboot.img")
+          fi
+          for asset in "${assets[@]}"; do
+            [[ -s "$asset" ]] || { echo "Missing release asset: $asset" >&2; exit 1; }
+          done
+          gh release create "$TAG" "${assets[@]}" \
+            --draft --prerelease --title "U-Boot gtowifi $TAG" \
+            --notes-file release-artifacts/release-notes.md
+
+      - name: Publish only after all assets uploaded
+        run: |
+          gh release edit "$TAG" --draft=false --prerelease \
+            --title "U-Boot gtowifi $TAG" \
+            --notes-file release-artifacts/release-notes.md

@@ -1,0 +1,5551 @@
+From 9fc35d9120e6736f0b86df4c1c7b155d31ef5f05 Mon Sep 17 00:00:00 2001
+From: GitHub Copilot <Copilot@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 11:02:35 +0000
+Subject: [PATCH] arm: dts: add Samsung gtowifi board support
+
+Base the board and SoC description on yarons/linux_msm89x7 at bfc65082a3642a2f1448e942e573fea4f51518d9. Add the target-specific U-Boot DTS overlay and a qcom_defconfig-derived board configuration.
+
+Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>
+---
+ arch/arm/dts/dt-bindings/soc/qcom,memshare.h  |   10 +
+ arch/arm/dts/dt-bindings/sound/qcom,q6voice.h |   14 +
+ arch/arm/dts/gtowifi/msm8937-qdsp6.dtsi       |  110 +
+ arch/arm/dts/gtowifi/msm8937.dtsi             | 2907 +++++++++++++++++
+ arch/arm/dts/gtowifi/pm8953.dtsi              |  174 +
+ arch/arm/dts/gtowifi/pmi632.dtsi              |  343 ++
+ arch/arm/dts/gtowifi/qcom-rpmpd.h             |  229 ++
+ arch/arm/dts/gtowifi/sdm429.dtsi              |  230 ++
+ arch/arm/dts/gtowifi/sdm439.dtsi              |  234 ++
+ .../dts/sdm429-samsung-gtowifi-u-boot.dtsi    |   39 +
+ arch/arm/dts/sdm429-samsung-gtowifi.dts       |  998 ++++++
+ configs/gtowifi_defconfig                     |  156 +
+ 12 files changed, 5444 insertions(+)
+ create mode 100644 arch/arm/dts/dt-bindings/soc/qcom,memshare.h
+ create mode 100644 arch/arm/dts/dt-bindings/sound/qcom,q6voice.h
+ create mode 100644 arch/arm/dts/gtowifi/msm8937-qdsp6.dtsi
+ create mode 100644 arch/arm/dts/gtowifi/msm8937.dtsi
+ create mode 100644 arch/arm/dts/gtowifi/pm8953.dtsi
+ create mode 100644 arch/arm/dts/gtowifi/pmi632.dtsi
+ create mode 100644 arch/arm/dts/gtowifi/qcom-rpmpd.h
+ create mode 100644 arch/arm/dts/gtowifi/sdm429.dtsi
+ create mode 100644 arch/arm/dts/gtowifi/sdm439.dtsi
+ create mode 100644 arch/arm/dts/sdm429-samsung-gtowifi-u-boot.dtsi
+ create mode 100644 arch/arm/dts/sdm429-samsung-gtowifi.dts
+ create mode 100644 configs/gtowifi_defconfig
+
+diff --git a/arch/arm/dts/dt-bindings/soc/qcom,memshare.h b/arch/arm/dts/dt-bindings/soc/qcom,memshare.h
+new file mode 100644
+index 0000000000..4cef1ef75d
+--- /dev/null
++++ b/arch/arm/dts/dt-bindings/soc/qcom,memshare.h
+@@ -0,0 +1,10 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++
++#ifndef __DT_QCOM_MEMSHARE_H__
++#define __DT_QCOM_MEMSHARE_H__
++
++#define MEMSHARE_PROC_MPSS_V01 0
++#define MEMSHARE_PROC_ADSP_V01 1
++#define MEMSHARE_PROC_WCNSS_V01 2
++
++#endif /* __DT_QCOM_MEMSHARE_H__ */
+diff --git a/arch/arm/dts/dt-bindings/sound/qcom,q6voice.h b/arch/arm/dts/dt-bindings/sound/qcom,q6voice.h
+new file mode 100644
+index 0000000000..0d0a718c55
+--- /dev/null
++++ b/arch/arm/dts/dt-bindings/sound/qcom,q6voice.h
+@@ -0,0 +1,14 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++#ifndef __DT_BINDINGS_Q6_VOICE_H__
++#define __DT_BINDINGS_Q6_VOICE_H__
++
++#define	CS_VOICE        0
++#define	VOIP            1
++#define	VOLTE           1
++#define	VOICE2          1
++#define	QCHAT           1
++#define	VOWLAN          1
++#define	VOICEMMODE1     1
++#define	VOICEMMODE2     2
++
++#endif /* __DT_BINDINGS_Q6_VOICE_H__ */
+diff --git a/arch/arm/dts/gtowifi/msm8937-qdsp6.dtsi b/arch/arm/dts/gtowifi/msm8937-qdsp6.dtsi
+new file mode 100644
+index 0000000000..779ce2bcb6
+--- /dev/null
++++ b/arch/arm/dts/gtowifi/msm8937-qdsp6.dtsi
+@@ -0,0 +1,110 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * Copyright (c) 2025, Vasiliy Doylov (NekoCWD) <nekodevelopper@gmail.com>
++ */
++#include <dt-bindings/sound/qcom,q6voice.h>
++#include <dt-bindings/sound/qcom,q6afe.h>
++#include <dt-bindings/sound/qcom,q6asm.h>
++
++&sound {
++	pinctrl-0 = <&cdc_pdm_lines_default>;
++	pinctrl-1 = <&cdc_pdm_lines_sleep>;
++	pinctrl-names = "default", "sleep";
++
++	mm1-dai-link {
++		link-name = "MultiMedia1";
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA1>;
++		};
++	};
++
++	mm2-dai-link {
++		link-name = "MultiMedia2";
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA2>;
++		};
++	};
++
++	mm3-dai-link {
++		link-name = "MultiMedia3";
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA3>;
++		};
++	};
++
++	mm4-dai-link {
++		link-name = "MultiMedia4";
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA4>;
++		};
++	};
++
++	primary-mi2s-dai-link {
++		link-name = "Primary MI2S";
++		cpu {
++			sound-dai = <&q6afedai PRIMARY_MI2S_RX>;
++		};
++
++		platform {
++			sound-dai = <&q6routing>;
++		};
++
++		codec {
++			sound-dai = <&lpass_codec 0>, <&wcd_codec 0>;
++		};
++	};
++
++	tertiary-mi2s-dai-link {
++		link-name = "Tertiary MI2S";
++		cpu {
++			sound-dai = <&q6afedai TERTIARY_MI2S_TX>;
++		};
++
++		platform {
++			sound-dai = <&q6routing>;
++		};
++
++		codec {
++			sound-dai = <&lpass_codec 1>, <&wcd_codec 1>;
++		};
++	};
++
++	voicemmode1-dai-link {
++		link-name = "VoiceMMode1";
++		cpu {
++			sound-dai = <&q6voicedai VOICEMMODE1>;
++		};
++	};
++};
++
++&tlmm {
++	cdc_pdm_lines_default: cdc-pdm-lines-default-state {
++		cdc-pdm-line1-pins {
++			pins = "gpio69", "gpio73", "gpio74";
++			function = "cdc_pdm0";
++			drive-strength = <8>;
++		};
++
++		cdc-pdm-line2-pins {
++			pins = "gpio70", "gpio71", "gpio72";
++			function = "cdc_pdm0";
++			drive-strength = <8>;
++		};
++	};
++
++	cdc_pdm_lines_sleep: cdc-pdm-lines-sleep-state {
++		cdc-pdm-line1-pins {
++			pins = "gpio69", "gpio73", "gpio74";
++			function = "cdc_pdm0";
++			drive-strength = <2>;
++			bias-disable;
++		};
++
++		cdc-pdm-line2-pins {
++			pins = "gpio70", "gpio71", "gpio72";
++			function = "cdc_pdm0";
++			drive-strength = <2>;
++			bias-disable;
++		};
++	};
++};
+diff --git a/arch/arm/dts/gtowifi/msm8937.dtsi b/arch/arm/dts/gtowifi/msm8937.dtsi
+new file mode 100644
+index 0000000000..e7f1565911
+--- /dev/null
++++ b/arch/arm/dts/gtowifi/msm8937.dtsi
+@@ -0,0 +1,2907 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * Copyright (c) 2023, Dang Huynh <danct12@riseup.net>
++ */
++
++#include <dt-bindings/clock/qcom,dsi-phy-28nm.h>
++#include <dt-bindings/clock/qcom,gcc-msm8917.h>
++#include <dt-bindings/clock/qcom,rpmcc.h>
++#include <dt-bindings/interrupt-controller/arm-gic.h>
++#include <dt-bindings/power/qcom-rpmpd.h>
++#include <dt-bindings/thermal/thermal.h>
++#include <dt-bindings/soc/qcom,apr.h>
++#include <dt-bindings/sound/qcom,q6dsp-lpass-ports.h>
++#include <dt-bindings/sound/qcom,q6afe.h>
++#include <dt-bindings/sound/qcom,q6asm.h>
++#include <dt-bindings/soc/qcom,memshare.h>
++
++/ {
++	interrupt-parent = <&intc>;
++
++	#address-cells = <2>;
++	#size-cells = <2>;
++
++	clocks {
++		xo_board: xo-board {
++			compatible = "fixed-clock";
++			#clock-cells = <0>;
++		};
++
++		sleep_clk: sleep-clk {
++			compatible = "fixed-clock";
++			#clock-cells = <0>;
++		};
++	};
++
++	cpus {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		cpu0: cpu@0 {
++			compatible = "arm,cortex-a53";
++			reg = <0x0>;
++			device_type = "cpu";
++			enable-method = "psci";
++			clocks = <&apcs0>;
++			operating-points-v2 = <&cpu_opp_table_c0>;
++			next-level-cache = <&l2_0>;
++			#cooling-cells = <2>;
++
++			l2_0: l2-cache {
++				compatible = "cache";
++				cache-level = <2>;
++				cache-size = <0x80000>;
++				cache-unified;
++			};
++		};
++
++		cpu1: cpu@1 {
++			compatible = "arm,cortex-a53";
++			reg = <0x1>;
++			device_type = "cpu";
++			enable-method = "psci";
++			clocks = <&apcs0>;
++			operating-points-v2 = <&cpu_opp_table_c0>;
++			next-level-cache = <&l2_0>;
++			#cooling-cells = <2>;
++		};
++
++		cpu2: cpu@2 {
++			compatible = "arm,cortex-a53";
++			reg = <0x2>;
++			device_type = "cpu";
++			enable-method = "psci";
++			clocks = <&apcs0>;
++			operating-points-v2 = <&cpu_opp_table_c0>;
++			next-level-cache = <&l2_0>;
++			#cooling-cells = <2>;
++		};
++
++		cpu3: cpu@3 {
++			compatible = "arm,cortex-a53";
++			reg = <0x3>;
++			device_type = "cpu";
++			enable-method = "psci";
++			clocks = <&apcs0>;
++			operating-points-v2 = <&cpu_opp_table_c0>;
++			next-level-cache = <&l2_0>;
++			#cooling-cells = <2>;
++		};
++
++		cpu4: cpu@100 {
++			compatible = "arm,cortex-a53";
++			reg = <0x100>;
++			device_type = "cpu";
++			next-level-cache = <&l2_1>;
++			enable-method = "psci";
++			clocks = <&apcs1>;
++			operating-points-v2 = <&cpu_opp_table_c1>;
++			#cooling-cells = <2>;
++			power-domains = <&cpu_pd0>;
++			power-domain-names = "psci";
++
++			l2_1: l2-cache {
++				compatible = "cache";
++				cache-level = <2>;
++				cache-size = <0x100000>;
++				cache-unified;
++			};
++		};
++
++		cpu5: cpu@101 {
++			compatible = "arm,cortex-a53";
++			reg = <0x101>;
++			device_type = "cpu";
++			next-level-cache = <&l2_1>;
++			enable-method = "psci";
++			clocks = <&apcs1>;
++			operating-points-v2 = <&cpu_opp_table_c1>;
++			#cooling-cells = <2>;
++			power-domains = <&cpu_pd1>;
++			power-domain-names = "psci";
++		};
++
++		cpu6: cpu@102 {
++			compatible = "arm,cortex-a53";
++			reg = <0x102>;
++			device_type = "cpu";
++			next-level-cache = <&l2_1>;
++			enable-method = "psci";
++			clocks = <&apcs1>;
++			operating-points-v2 = <&cpu_opp_table_c1>;
++			#cooling-cells = <2>;
++			power-domains = <&cpu_pd2>;
++			power-domain-names = "psci";
++		};
++
++		cpu7: cpu@103 {
++			compatible = "arm,cortex-a53";
++			reg = <0x103>;
++			device_type = "cpu";
++			next-level-cache = <&l2_1>;
++			enable-method = "psci";
++			clocks = <&apcs1>;
++			operating-points-v2 = <&cpu_opp_table_c1>;
++			#cooling-cells = <2>;
++			power-domains = <&cpu_pd3>;
++			power-domain-names = "psci";
++		};
++
++		cpu-map {
++			/* Little Cores */
++			cluster0 {
++				core0 {
++					cpu = <&cpu0>;
++				};
++
++				core1 {
++					cpu = <&cpu1>;
++				};
++
++				core2 {
++					cpu = <&cpu2>;
++				};
++
++				core3 {
++					cpu = <&cpu3>;
++				};
++			};
++
++			/* Big Cores */
++			cluster1 {
++				core0 {
++					cpu = <&cpu4>;
++				};
++
++				core1 {
++					cpu = <&cpu5>;
++				};
++
++				core2 {
++					cpu = <&cpu6>;
++				};
++
++				core3 {
++					cpu = <&cpu7>;
++				};
++			};
++		};
++
++		domain-idle-states {
++			cluster_sleep_0: cluster-power-collapse {
++				compatible = "domain-idle-state";
++				arm,psci-suspend-param = <0x41000053>;
++				entry-latency-us = <700>;
++				exit-latency-us = <1000>;
++				min-residency-us = <6500>;
++			};
++		};
++
++		idle-states {
++			entry-method = "psci";
++
++			cpu_sleep_0: cpu-sleep-0 {
++				compatible = "arm,idle-state";
++				idle-state-name = "standalone-power-collapse";
++				arm,psci-suspend-param = <0x40000003>;
++				entry-latency-us = <125>;
++				exit-latency-us = <180>;
++				min-residency-us = <595>;
++				local-timer-stop;
++			};
++		};
++	};
++
++	firmware {
++		scm: scm {
++			compatible = "qcom,scm-msm8937", "qcom,scm";
++			clocks = <&gcc GCC_CRYPTO_CLK>,
++				 <&gcc GCC_CRYPTO_AXI_CLK>,
++				 <&gcc GCC_CRYPTO_AHB_CLK>;
++			clock-names = "core",
++				      "bus",
++				      "iface";
++			#reset-cells = <1>;
++
++			qcom,dload-mode = <&tcsr 0x6100>;
++		};
++	};
++
++	memshare: memshare {
++		compatible = "qcom,memshare";
++		qcom,legacy-client = <&memshare_gps>;
++
++		status = "disabled";
++
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		mpss@0 {
++			reg = <MEMSHARE_PROC_MPSS_V01>;
++			qcom,qrtr-node = <0>;
++
++			#address-cells = <1>;
++			#size-cells = <0>;
++
++			memshare_gps: gps@0 {
++				reg = <0>;
++				memory-region = <&gps_mem>;
++			};
++		};
++	};
++
++	master-stats {
++		compatible = "qcom,rpm-master-stats";
++		qcom,rpm-msg-ram = <&apss_master_stats>,
++				   <&mpss_master_stats>,
++				   <&pronto_master_stats>,
++				   <&tz_master_stats>,
++				   <&lpass_master_stats>;
++		qcom,master-names = "APSS",
++				    "MPSS",
++				    "PRONTO",
++				    "TZ",
++				    "LPASS";
++	};
++
++	/*
++	 * The MPM watches the wakeup interrupts while the XO is off, and
++	 * telling the RPM about it is what lets the RPM treat the application
++	 * processor as asleep. Pin map from the vendor mpm-8937.c (GIC entries
++	 * only; the GPIO entries wait for wakeup-parent support in the TLMM
++	 * driver).
++	 */
++	mpm: interrupt-controller {
++		compatible = "qcom,mpm";
++		qcom,rpm-msg-ram = <&apss_mpm>;
++		interrupts = <GIC_SPI 171 IRQ_TYPE_EDGE_RISING>;
++		mboxes = <&apcs1 1>;
++		interrupt-controller;
++		#interrupt-cells = <2>;
++		#power-domain-cells = <0>;
++		interrupt-parent = <&intc>;
++		qcom,mpm-pin-count = <64>;
++		qcom,mpm-pin-map = <2 184>,  /* tsens */
++				   <49 140>, /* usb hs_phy_irq */
++				   <53 72>,  /* mdss */
++				   <58 134>, /* usb */
++				   <62 190>; /* spmi */
++	};
++
++	memory@80000000 {
++		/* We expect the bootloader to fill in the reg */
++		reg = <0 0x80000000 0 0>;
++		device_type = "memory";
++	};
++
++	reserved-memory {
++		ranges;
++		#address-cells = <2>;
++		#size-cells = <2>;
++
++		qseecom_mem: reserved@85b00000 {
++			reg = <0x0 0x85b00000 0x0 0x800000>;
++			no-map;
++		};
++
++		smem@86300000 {
++			compatible = "qcom,smem";
++			reg = <0x0 0x86300000 0x0 0x100000>;
++			no-map;
++
++			hwlocks = <&tcsr_mutex 3>;
++			qcom,rpm-msg-ram = <&rpm_msg_ram>;
++		};
++
++		reserved@86400000 {
++			reg = <0x0 0x86400000 0x0 0x400000>;
++			no-map;
++		};
++
++		mpss_mem: mpss@86800000 {
++			/*
++			 * The memory region for the mpss firmware is generally
++			 * relocatable and could be allocated dynamically.
++			 * However, many firmware versions tend to fail when
++			 * loaded to some special addresses, so it is hard to
++			 * define reliable alloc-ranges.
++			 *
++			 * alignment = <0x0 0x400000>;
++			 * alloc-ranges = <0x0 0x86800000 0x0 0x8000000>;
++			 */
++			reg = <0x0 0x86800000 0x0 0>; /* size is device-specific */
++			no-map;
++			status = "disabled";
++		};
++
++		rmtfs@92100000 {
++			compatible = "qcom,rmtfs-mem";
++			reg = <0x0 0x92100000 0x0 0x180000>;
++			no-map;
++
++			qcom,client-id = <1>;
++		};
++
++		adsp_mem: adsp {
++			size = <0x0 0x1100000>;
++			alignment = <0x0 0x100000>;
++			alloc-ranges = <0x0 0x86800000 0x0 0x8000000>;
++			no-map;
++			status = "disabled";
++		};
++
++		gps_mem: gps {
++			size = <0x0 0x200000>;
++			alignment = <0x0 0x100000>;
++			alloc-ranges = <0x0 0x86800000 0x0 0x8000000>;
++			no-map;
++			status = "disabled";
++		};
++
++		mba_mem: mba {
++			size = <0x0 0x100000>;
++			alignment = <0x0 0x100000>;
++			alloc-ranges = <0x0 0x86800000 0x0 0x8000000>;
++			no-map;
++			status = "disabled";
++		};
++
++		wcnss_mem: wcnss {
++			size = <0x0 0x700000>;
++			alignment = <0x0 0x100000>;
++			alloc-ranges = <0x0 0x86800000 0x0 0x8000000>;
++			no-map;
++			status = "disabled";
++		};
++
++		venus_mem: venus {
++			size = <0x0 0x400000>;
++			alignment = <0x0 0x100000>;
++			alloc-ranges = <0x0 0x86800000 0x0 0x8000000>;
++			no-map;
++			status = "disabled";
++		};
++	};
++
++	cpu_opp_table_c0: opp-table-c0 {
++		compatible = "operating-points-v2";
++		opp-shared;
++
++		opp-768000000 {
++			opp-hz = /bits/ 64 <768000000>;
++		};
++
++		opp-902400000 {
++			opp-hz = /bits/ 64 <902400000>;
++		};
++
++		opp-998400000 {
++			opp-hz = /bits/ 64 <998400000>;
++		};
++
++		opp-1094400000 {
++			opp-hz = /bits/ 64 <1094400000>;
++		};
++	};
++
++	cpu_opp_table_c1: opp-table-c1 {
++		compatible = "operating-points-v2";
++		opp-shared;
++
++		opp-960000000 {
++			opp-hz = /bits/ 64 <960000000>;
++		};
++
++		opp-1094400000 {
++			opp-hz = /bits/ 64 <1094400000>;
++		};
++
++		opp-1209600000 {
++			opp-hz = /bits/ 64 <1209600000>;
++		};
++
++		opp-1248000000 {
++			opp-hz = /bits/ 64 <1248000000>;
++		};
++
++		opp-1344000000 {
++			opp-hz = /bits/ 64 <1344000000>;
++		};
++
++		opp-1401600000 {
++			opp-hz = /bits/ 64 <1401600000>;
++		};
++	};
++
++	pmu {
++		compatible = "arm,cortex-a53-pmu";
++		interrupts = <GIC_PPI 7 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_HIGH)>;
++	};
++
++	psci {
++		compatible = "arm,psci-1.0";
++		method = "smc";
++		force-psci-domains;
++
++		cpu_pd0: power-domain-cpu0 {
++			#power-domain-cells = <0>;
++			power-domains = <&cluster_pd>;
++			domain-idle-states = <&cpu_sleep_0>;
++		};
++
++		cpu_pd1: power-domain-cpu1 {
++			#power-domain-cells = <0>;
++			power-domains = <&cluster_pd>;
++			domain-idle-states = <&cpu_sleep_0>;
++		};
++
++		cpu_pd2: power-domain-cpu2 {
++			#power-domain-cells = <0>;
++			power-domains = <&cluster_pd>;
++			domain-idle-states = <&cpu_sleep_0>;
++		};
++
++		cpu_pd3: power-domain-cpu3 {
++			#power-domain-cells = <0>;
++			power-domains = <&cluster_pd>;
++			domain-idle-states = <&cpu_sleep_0>;
++		};
++
++		cluster_pd: power-domain-cluster {
++			#power-domain-cells = <0>;
++			domain-idle-states = <&cluster_sleep_0>;
++		};
++	};
++
++	rpm: remoteproc {
++		compatible = "qcom,msm8937-rpm-proc", "qcom,rpm-proc";
++
++		smd-edge {
++			interrupts = <GIC_SPI 168 IRQ_TYPE_EDGE_RISING>;
++			qcom,ipc = <&apcs1 8 0>;
++			qcom,smd-edge = <15>;
++
++			rpm_requests: rpm-requests {
++				compatible = "qcom,rpm-msm8937", "qcom,smd-rpm";
++				qcom,smd-channels = "rpm_requests";
++
++				rpmcc: clock-controller {
++					compatible = "qcom,rpmcc-msm8937", "qcom,rpmcc";
++					#clock-cells = <1>;
++					clocks = <&xo_board>;
++					clock-names = "xo";
++				};
++
++				rpmpd: power-controller {
++					compatible = "qcom,msm8937-rpmpd", "qcom,msm8917-rpmpd";
++					#power-domain-cells = <1>;
++					operating-points-v2 = <&rpmpd_opp_table>;
++
++					rpmpd_opp_table: opp-table {
++						compatible = "operating-points-v2";
++
++						rpmpd_opp_ret: opp1 {
++							opp-level = <RPM_SMD_LEVEL_RETENTION>;
++						};
++
++						rpmpd_opp_ret_plus: opp2 {
++							opp-level = <RPM_SMD_LEVEL_RETENTION_PLUS>;
++						};
++
++						rpmpd_opp_min_svs: opp3 {
++							opp-level = <RPM_SMD_LEVEL_MIN_SVS>;
++						};
++
++						rpmpd_opp_low_svs: opp4 {
++							opp-level = <RPM_SMD_LEVEL_LOW_SVS>;
++						};
++
++						rpmpd_opp_svs: opp5 {
++							opp-level = <RPM_SMD_LEVEL_SVS>;
++						};
++
++						rpmpd_opp_svs_plus: opp6 {
++							opp-level = <RPM_SMD_LEVEL_SVS_PLUS>;
++						};
++
++						rpmpd_opp_nom: opp7 {
++							opp-level = <RPM_SMD_LEVEL_NOM>;
++						};
++
++						rpmpd_opp_nom_plus: opp8 {
++							opp-level = <RPM_SMD_LEVEL_NOM_PLUS>;
++						};
++
++						rpmpd_opp_turbo: opp9 {
++							opp-level = <RPM_SMD_LEVEL_TURBO>;
++						};
++					};
++				};
++			};
++		};
++	};
++
++	smp2p-adsp {
++		compatible = "qcom,smp2p";
++		qcom,smem = <443>, <429>;
++
++		interrupts = <GIC_SPI 291 IRQ_TYPE_EDGE_RISING>;
++
++		mboxes = <&apcs1 10>;
++
++		qcom,local-pid = <0>;
++		qcom,remote-pid = <2>;
++
++		adsp_smp2p_out: master-kernel {
++			qcom,entry-name = "master-kernel";
++
++			#qcom,smem-state-cells = <1>;
++		};
++
++		adsp_smp2p_in: slave-kernel {
++			qcom,entry-name = "slave-kernel";
++
++			interrupt-controller;
++			#interrupt-cells = <2>;
++		};
++	};
++
++	smp2p-modem {
++		compatible = "qcom,smp2p";
++		qcom,smem = <435>, <428>;
++
++		interrupts = <GIC_SPI 27 IRQ_TYPE_EDGE_RISING>;
++
++		mboxes = <&apcs1 14>;
++
++		qcom,local-pid = <0>;
++		qcom,remote-pid = <1>;
++
++		modem_smp2p_out: master-kernel {
++			qcom,entry-name = "master-kernel";
++
++			#qcom,smem-state-cells = <1>;
++		};
++
++		modem_smp2p_in: slave-kernel {
++			qcom,entry-name = "slave-kernel";
++
++			interrupt-controller;
++			#interrupt-cells = <2>;
++		};
++	};
++
++	smp2p-wcnss {
++		compatible = "qcom,smp2p";
++		qcom,smem = <451>, <431>;
++
++		interrupts = <GIC_SPI 143 IRQ_TYPE_EDGE_RISING>;
++
++		mboxes = <&apcs1 18>;
++
++		qcom,local-pid = <0>;
++		qcom,remote-pid = <4>;
++
++		wcnss_smp2p_out: master-kernel {
++			qcom,entry-name = "master-kernel";
++
++			#qcom,smem-state-cells = <1>;
++		};
++
++		wcnss_smp2p_in: slave-kernel {
++			qcom,entry-name = "slave-kernel";
++
++			interrupt-controller;
++			#interrupt-cells = <2>;
++		};
++	};
++
++	smsm {
++		compatible = "qcom,smsm";
++
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		mboxes = <0>, <&apcs1 13>, <0>, <&apcs1 19>;
++
++		apps_smsm: apps@0 {
++			reg = <0>;
++
++			#qcom,smem-state-cells = <1>;
++		};
++
++		hexagon_smsm: hexagon@1 {
++			reg = <1>;
++			interrupts = <GIC_SPI 26 IRQ_TYPE_EDGE_RISING>;
++
++			interrupt-controller;
++			#interrupt-cells = <2>;
++		};
++
++		wcnss_smsm: wcnss@6 {
++			reg = <6>;
++			interrupts = <GIC_SPI 144 IRQ_TYPE_EDGE_RISING>;
++
++			interrupt-controller;
++			#interrupt-cells = <2>;
++		};
++	};
++
++	soc: soc@0 {
++		compatible = "simple-bus";
++		ranges = <0 0 0 0xffffffff>;
++		#address-cells = <1>;
++		#size-cells = <1>;
++
++		qfprom: qfprom@a4000 {
++			compatible = "qcom,msm8937-qfprom", "qcom,qfprom";
++			reg = <0x000a4000 0x3000>;
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			tsens_base1: base1@1d8 {
++				reg = <0x1d8 0x1>;
++				bits = <0 8>;
++			};
++
++			tsens_s5_p1: s5-p1@1d9 {
++				reg = <0x1d9 0x1>;
++				bits = <0 6>;
++			};
++
++			tsens_s5_p2: s5-p2@1d9 {
++				reg = <0x1d9 0x2>;
++				bits = <6 6>;
++			};
++
++			tsens_s6_p1: s6-p1@1da {
++				reg = <0x1da 0x2>;
++				bits = <4 6>;
++			};
++
++			tsens_s6_p2: s6-p2@1db {
++				reg = <0x1db 0x1>;
++				bits = <2 6>;
++			};
++
++			tsens_s7_p1: s7-p1@1dc {
++				reg = <0x1dc 0x1>;
++				bits = <0 6>;
++			};
++
++			tsens_s7_p2: s7-p2@1dc {
++				reg = <0x1dc 0x2>;
++				bits = <6 6>;
++			};
++
++			tsens_s8_p1: s8-p1@1dd {
++				reg = <0x1dd 0x2>;
++				bits = <4 6>;
++			};
++
++			tsens_s8_p2: s8-p2@1de {
++				reg = <0x1de 0x1>;
++				bits = <2 6>;
++			};
++
++			tsens_base2: base2@1df {
++				reg = <0x1df 0x1>;
++				bits = <0 8>;
++			};
++
++			tsens_mode: mode@210 {
++				reg = <0x210 0x1>;
++				bits = <0 3>;
++			};
++
++			tsens_s0_p1: s0-p1@210 {
++				reg = <0x210 0x2>;
++				bits = <3 6>;
++			};
++
++			tsens_s0_p2: s0-p2@211 {
++				reg = <0x211 0x1>;
++				bits = <1 6>;
++			};
++
++			tsens_s1_p1: s1-p1@211 {
++				reg = <0x211 0x2>;
++				bits = <7 6>;
++			};
++
++			tsens_s1_p2: s1-p2@212 {
++				reg = <0x212 0x2>;
++				bits = <5 6>;
++			};
++
++			tsens_s2_p1: s2-p1@213 {
++				reg = <0x213 0x2>;
++				bits = <3 6>;
++			};
++
++			tsens_s2_p2: s2-p2@214 {
++				reg = <0x214 0x1>;
++				bits = <1 6>;
++			};
++
++			tsens_s3_p1: s3-p1@214 {
++				reg = <0x214 0x2>;
++				bits = <7 6>;
++			};
++
++			tsens_s3_p2: s3-p2@215 {
++				reg = <0x215 0x2>;
++				bits = <5 6>;
++			};
++
++			tsens_s4_p1: s4-p1@216 {
++				reg = <0x216 0x2>;
++				bits = <3 6>;
++			};
++
++			tsens_s4_p2: s4-p2@217 {
++				reg = <0x217 0x1>;
++				bits = <1 6>;
++			};
++
++			tsens_s9_p1: s9-p1@230 {
++				reg = <0x230 0x1>;
++				bits = <0 6>;
++			};
++
++			tsens_s9_p2: s9-p2@230 {
++				reg = <0x230 0x2>;
++				bits = <6 6>;
++			};
++
++			tsens_s10_p1: s10-p1@231 {
++				reg = <0x231 0x2>;
++				bits = <4 6>;
++			};
++
++			tsens_s10_p2: s10-p2@232 {
++				reg = <0x232 0x1>;
++				bits = <2 6>;
++			};
++		};
++
++		rpm_msg_ram: sram@60000 {
++			compatible = "qcom,rpm-msg-ram";
++			reg = <0x00060000 0x8000>;
++
++			#address-cells = <1>;
++			#size-cells = <1>;
++			ranges = <0 0x00060000 0x8000>;
++
++			apss_master_stats: sram@150 {
++				reg = <0x150 0x60>;
++			};
++
++			apss_mpm: sram@1d0 {
++				reg = <0x1d0 0x30>;
++			};
++
++			mpss_master_stats: sram@1150 {
++				reg = <0x1150 0x60>;
++			};
++
++			pronto_master_stats: sram@2150 {
++				reg = <0x2150 0x60>;
++			};
++
++			tz_master_stats: sram@3150 {
++				reg = <0x3150 0x60>;
++			};
++
++			lpass_master_stats: sram@4150 {
++				reg = <0x4150 0x60>;
++			};
++		};
++
++		usb_hs_phy: phy@6c000 {
++			compatible = "qcom,usb-hs-28nm-femtophy";
++			reg = <0x0006c000 0x200>;
++			#phy-cells = <0>;
++			clocks = <&rpmcc RPM_SMD_XO_A_CLK_SRC>,
++				 <&gcc GCC_USB_HS_PHY_CFG_AHB_CLK>,
++				 <&gcc GCC_USB2A_PHY_SLEEP_CLK>;
++			clock-names = "ref",
++				      "ahb",
++				      "sleep";
++			resets = <&gcc GCC_QUSB2_PHY_BCR>,
++				 <&gcc GCC_USB2_HS_PHY_ONLY_BCR>;
++			reset-names = "phy",
++				      "por";
++			status = "disabled";
++		};
++
++		rng@e3000 {
++			compatible = "qcom,prng";
++			reg = <0x000e3000 0x1000>;
++			clocks = <&gcc GCC_PRNG_AHB_CLK>;
++			clock-names = "core";
++		};
++
++		sram@290000 {
++			compatible = "qcom,rpm-stats";
++			reg = <0x00290000 0x10000>;
++		};
++
++		tsens: thermal-sensor@4a9000 {
++			compatible = "qcom,msm8937-tsens", "qcom,tsens-v1";
++			reg = <0x004a9000 0x1000>,
++			      <0x004a8000 0x1000>;
++			interrupts = <GIC_SPI 184 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "uplow";
++			nvmem-cells = <&tsens_mode>,
++				      <&tsens_base1>, <&tsens_base2>,
++				      <&tsens_s0_p1>, <&tsens_s0_p2>,
++				      <&tsens_s1_p1>, <&tsens_s1_p2>,
++				      <&tsens_s2_p1>, <&tsens_s2_p2>,
++				      <&tsens_s3_p1>, <&tsens_s3_p2>,
++				      <&tsens_s4_p1>, <&tsens_s4_p2>,
++				      <&tsens_s5_p1>, <&tsens_s5_p2>,
++				      <&tsens_s6_p1>, <&tsens_s6_p2>,
++				      <&tsens_s7_p1>, <&tsens_s7_p2>,
++				      <&tsens_s8_p1>, <&tsens_s8_p2>,
++				      <&tsens_s9_p1>, <&tsens_s9_p2>,
++				      <&tsens_s10_p1>, <&tsens_s10_p2>;
++			nvmem-cell-names = "mode",
++					   "base1", "base2",
++					   "s0_p1", "s0_p2",
++					   "s1_p1", "s1_p2",
++					   "s2_p1", "s2_p2",
++					   "s3_p1", "s3_p2",
++					   "s4_p1", "s4_p2",
++					   "s5_p1", "s5_p2",
++					   "s6_p1", "s6_p2",
++					   "s7_p1", "s7_p2",
++					   "s8_p1", "s8_p2",
++					   "s9_p1", "s9_p2",
++					   "s10_p1", "s10_p2";
++			#qcom,sensors = <11>;
++			#thermal-sensor-cells = <1>;
++		};
++
++		restart@4ab000 {
++			compatible = "qcom,pshold";
++			reg = <0x004ab000 0x4>;
++		};
++
++		tlmm: pinctrl@1000000 {
++			compatible = "qcom,msm8917-pinctrl";
++			reg = <0x01000000 0x300000>;
++			interrupts = <GIC_SPI 208 IRQ_TYPE_LEVEL_HIGH>;
++			gpio-controller;
++			gpio-ranges = <&tlmm 0 0 134>;
++			#gpio-cells = <2>;
++			interrupt-controller;
++			#interrupt-cells = <2>;
++
++			blsp1_i2c2_default: blsp1-i2c2-default-state {
++				pins = "gpio6", "gpio7";
++				function = "blsp_i2c2";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp1_i2c2_sleep: blsp1-i2c2-sleep-state {
++				pins = "gpio6", "gpio7";
++				function = "gpio";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp1_i2c3_default: blsp1-i2c3-default-state {
++				pins = "gpio10", "gpio11";
++				function = "blsp_i2c3";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp1_i2c3_sleep: blsp1-i2c3-sleep-state {
++				pins = "gpio10", "gpio11";
++				function = "gpio";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp1_i2c4_default: blsp1-i2c4-default-state {
++				pins = "gpio14", "gpio15";
++				function = "blsp_i2c4";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp1_i2c4_sleep: blsp1-i2c4-sleep-state {
++				pins = "gpio14", "gpio15";
++				function = "gpio";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp2_i2c1_default: blsp2-i2c1-default-state {
++				pins = "gpio18", "gpio19";
++				function = "blsp_i2c5";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp2_i2c1_sleep: blsp2-i2c1-sleep-state {
++				pins = "gpio18", "gpio19";
++				function = "gpio";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp2_i2c4_default: blsp2-i2c4-default-state {
++				pins = "gpio98", "gpio99";
++				function = "blsp_i2c8";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp2_i2c4_sleep: blsp2-i2c4-sleep-state {
++				pins = "gpio98", "gpio99";
++				function = "gpio";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp1_spi3_default: blsp1-spi3-default-state {
++				cs-pins {
++					pins = "gpio10";
++					function = "blsp_spi3";
++					drive-strength = <2>;
++					bias-disable;
++				};
++
++				spi-pins {
++					pins = "gpio8", "gpio9", "gpio11";
++					function = "blsp_spi3";
++					drive-strength = <12>;
++					bias-disable;
++				};
++			};
++
++			blsp1_spi3_sleep: blsp1-spi3-sleep-state {
++				cs-pins {
++					pins = "gpio10";
++					function = "gpio";
++					drive-strength = <2>;
++					bias-disable;
++				};
++
++				spi-pins {
++					pins = "gpio8", "gpio9", "gpio11";
++					function = "gpio";
++					drive-strength = <2>;
++					bias-pull-down;
++				};
++			};
++
++			blsp2_spi2_default: blsp2-spi2-default-state {
++				cs0-pins {
++					pins = "gpio47";
++					function = "blsp_spi6";
++					drive-strength = <16>;
++					bias-disable;
++				};
++
++				cs1-pins {
++					pins = "gpio22";
++					function = "blsp_spi6";
++					drive-strength = <16>;
++					bias-disable;
++				};
++
++				spi-pins {
++					pins = "gpio20", "gpio21", "gpio23";
++					function = "blsp_spi6";
++					drive-strength = <16>;
++					bias-disable;
++				};
++			};
++
++			blsp2_spi2_sleep: blsp2-spi2-sleep-state {
++				cs0-pins {
++					pins = "gpio47";
++					function = "gpio";
++					drive-strength = <2>;
++					bias-disable;
++				};
++
++				cs1-pins {
++					pins = "gpio22";
++					function = "gpio";
++					drive-strength = <2>;
++					bias-disable;
++				};
++
++				spi-pins {
++					pins = "gpio20", "gpio21", "gpio23";
++					function = "gpio";
++					drive-strength = <2>;
++					bias-pull-down;
++				};
++			};
++
++			blsp1_uart1_default: blsp1-uart1-default-state {
++				pins = "gpio0", "gpio1", "gpio2", "gpio3";
++				function = "blsp_uart1";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp1_uart1_sleep: blsp1-uart1-sleep-state {
++				pins = "gpio0", "gpio1", "gpio2", "gpio3";
++				function = "gpio";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp1_uart2_default: blsp1-uart2-default-state {
++				pins = "gpio4", "gpio5";
++				function = "blsp_uart2";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			blsp1_uart2_sleep: blsp1-uart2-sleep-state {
++				pins = "gpio4", "gpio5";
++				function = "gpio";
++				drive-strength = <2>;
++				bias-pull-down;
++			};
++
++			camss_mclk0_default: camss-mclk0-default-state {
++				pins = "gpio26";
++				function = "cam_mclk";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			camss_mclk1_default: camss-mclk1-default-state {
++				pins = "gpio27";
++				function = "cam_mclk";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			camss_mclk2_default: camss-mclk2-default-state {
++				pins = "gpio28";
++				function = "cam_mclk";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			cci0_default: cci0-default-state {
++				pins = "gpio29", "gpio30";
++				function = "cci_i2c";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			cci1_default: cci1-default-state {
++				pins = "gpio31", "gpio32";
++				function = "cci_i2c";
++				drive-strength = <2>;
++				bias-disable;
++			};
++
++			sdc1_default: sdc1-default-state {
++				clk-pins {
++					pins = "sdc1_clk";
++					drive-strength = <16>;
++					bias-disable;
++				};
++
++				cmd-pins {
++					pins = "sdc1_cmd";
++					drive-strength = <10>;
++					bias-pull-up;
++				};
++
++				data-pins {
++					pins = "sdc1_data";
++					drive-strength = <10>;
++					bias-pull-up;
++				};
++
++				rclk-pins {
++					pins = "sdc1_rclk";
++					bias-pull-down;
++				};
++			};
++
++			sdc1_sleep: sdc1-sleep-state {
++				clk-pins {
++					pins = "sdc1_clk";
++					drive-strength = <2>;
++					bias-disable;
++				};
++
++				cmd-pins {
++					pins = "sdc1_cmd";
++					drive-strength = <2>;
++					bias-pull-up;
++				};
++
++				data-pins {
++					pins = "sdc1_data";
++					drive-strength = <2>;
++					bias-pull-up;
++				};
++
++				rclk-pins {
++					pins = "sdc1_rclk";
++					bias-pull-down;
++				};
++			};
++
++			sdc2_default: sdc2-default-state {
++				clk-pins {
++					pins = "sdc2_clk";
++					drive-strength = <16>;
++					bias-disable;
++				};
++
++				sdc2_cmd_default: cmd-pins {
++					pins = "sdc2_cmd";
++					drive-strength = <16>;
++					bias-pull-up;
++				};
++
++				sdc2_data_default: data-pins {
++					pins = "sdc2_data";
++					drive-strength = <16>;
++					bias-pull-up;
++				};
++			};
++
++			sdc2_sleep: sdc2-sleep-state {
++				clk-pins {
++					pins = "sdc2_clk";
++					drive-strength = <2>;
++					bias-disable;
++				};
++
++				cmd-pins {
++					pins = "sdc2_cmd";
++					drive-strength = <2>;
++					bias-pull-up;
++				};
++
++				data-pins {
++					pins = "sdc2_data";
++					drive-strength = <2>;
++					bias-pull-up;
++				};
++			};
++
++			wcnss_pin_a: wcnss-active-state {
++				wcss-wlan-pins {
++					pins = "gpio79", "gpio80";
++					function = "wcss_wlan";
++					drive-strength = <6>;
++					bias-pull-up;
++
++				};
++
++				wcss-wlan0-pins {
++					pins = "gpio78";
++					function = "wcss_wlan0";
++					drive-strength = <6>;
++					bias-pull-up;
++
++				};
++
++				wcss-wlan1-pins {
++					pins = "gpio77";
++					function = "wcss_wlan1";
++					drive-strength = <6>;
++					bias-pull-up;
++
++				};
++
++				wcss-wlan2-pins {
++					pins = "gpio76";
++					function = "wcss_wlan2";
++					drive-strength = <6>;
++					bias-pull-up;
++
++				};
++			};
++		};
++
++		gcc: clock-controller@1800000 {
++			compatible = "qcom,gcc-msm8937";
++			reg = <0x01800000 0x80000>;
++			#clock-cells = <1>;
++			#reset-cells = <1>;
++			#power-domain-cells = <1>;
++			clocks = <&rpmcc RPM_SMD_XO_A_CLK_SRC>,
++				 <&sleep_clk>,
++				 <&mdss_dsi0_phy DSI_PIXEL_PLL_CLK>,
++				 <&mdss_dsi0_phy DSI_BYTE_PLL_CLK>,
++				 <&mdss_dsi1_phy DSI_PIXEL_PLL_CLK>,
++				 <&mdss_dsi1_phy DSI_BYTE_PLL_CLK>;
++			clock-names = "xo",
++				      "sleep",
++				      "dsi0pll",
++				      "dsi0pllbyte",
++				      "dsi1pll",
++				      "dsi1pllbyte";
++		};
++
++		tcsr_mutex: hwlock@1905000 {
++			compatible = "qcom,tcsr-mutex";
++			reg = <0x01905000 0x20000>;
++			#hwlock-cells = <1>;
++		};
++
++		tcsr: syscon@1937000 {
++			compatible = "qcom,tcsr-msm8937", "syscon";
++			reg = <0x01937000 0x30000>;
++		};
++
++		mdss: display-subsystem@1a00000 {
++			compatible = "qcom,mdss";
++			reg = <0x01a00000 0x1000>,
++			      <0x01ab0000 0x3000>;
++			reg-names = "mdss_phys",
++				    "vbif_phys";
++			ranges;
++
++			power-domains = <&gcc MDSS_GDSC>;
++
++			clocks = <&gcc GCC_MDSS_AHB_CLK>,
++				 <&gcc GCC_MDSS_AXI_CLK>,
++				 <&gcc GCC_MDSS_VSYNC_CLK>;
++			clock-names = "iface",
++				      "bus",
++				      "vsync";
++			resets = <&gcc GCC_MDSS_BCR>;
++			interrupts = <GIC_SPI 72 IRQ_TYPE_LEVEL_HIGH>;
++
++			interrupt-controller;
++			#interrupt-cells = <1>;
++
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			status = "disabled";
++
++			mdp: display-controller@1a01000 {
++				compatible = "qcom,msm8937-mdp5", "qcom,mdp5";
++				reg = <0x01a01000 0x89000>;
++				reg-names = "mdp_phys";
++
++				interrupt-parent = <&mdss>;
++				interrupts = <0>;
++
++				clocks = <&gcc GCC_MDSS_AHB_CLK>,
++					 <&gcc GCC_MDSS_AXI_CLK>,
++					 <&gcc GCC_MDSS_MDP_CLK>,
++					 <&gcc GCC_MDSS_VSYNC_CLK>;
++				clock-names = "iface",
++					      "bus",
++					      "core",
++					      "vsync";
++
++				iommus = <&apps_iommu 0x15>;
++
++				ports {
++					#address-cells = <1>;
++					#size-cells = <0>;
++
++					port@0 {
++						reg = <0>;
++						mdp5_intf1_out: endpoint {
++							remote-endpoint = <&mdss_dsi0_in>;
++						};
++					};
++
++					port@1 {
++						reg = <1>;
++						mdp5_intf2_out: endpoint {
++							remote-endpoint = <&mdss_dsi1_in>;
++						};
++					};
++				};
++			};
++
++			mdss_dsi0: dsi@1a94000 {
++				compatible = "qcom,mdss-dsi-ctrl";
++				reg = <0x01a94000 0x300>;
++				reg-names = "dsi_ctrl";
++
++				interrupt-parent = <&mdss>;
++				interrupts = <4>;
++
++				assigned-clocks = <&gcc BYTE0_CLK_SRC>,
++						  <&gcc PCLK0_CLK_SRC>;
++				assigned-clock-parents = <&mdss_dsi0_phy DSI_BYTE_PLL_CLK>,
++							 <&mdss_dsi0_phy DSI_PIXEL_PLL_CLK>;
++
++				clocks = <&gcc GCC_MDSS_MDP_CLK>,
++					 <&gcc GCC_MDSS_AHB_CLK>,
++					 <&gcc GCC_MDSS_AXI_CLK>,
++					 <&gcc GCC_MDSS_BYTE0_CLK>,
++					 <&gcc GCC_MDSS_PCLK0_CLK>,
++					 <&gcc GCC_MDSS_ESC0_CLK>;
++				clock-names = "mdp_core",
++					      "iface",
++					      "bus",
++					      "byte",
++					      "pixel",
++					      "core";
++				phys = <&mdss_dsi0_phy>;
++
++				operating-points-v2 = <&mdss_dsi0_opp_table>;
++				power-domains = <&rpmpd RPMPD_VDDCX>;
++
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				status = "disabled";
++
++				ports {
++					#address-cells = <1>;
++					#size-cells = <0>;
++
++					port@0 {
++						reg = <0>;
++						mdss_dsi0_in: endpoint {
++							remote-endpoint = <&mdp5_intf1_out>;
++						};
++					};
++
++					port@1 {
++						reg = <1>;
++						mdss_dsi0_out: endpoint {
++						};
++					};
++				};
++
++				mdss_dsi0_opp_table: opp-table {
++					compatible = "operating-points-v2";
++
++					opp-125000000 {
++						opp-hz = /bits/ 64 <125000000>;
++						required-opps = <&rpmpd_opp_svs>;
++					};
++
++					opp-187500000 {
++						opp-hz = /bits/ 64 <187500000>;
++						required-opps = <&rpmpd_opp_nom>;
++					};
++				};
++			};
++
++			mdss_dsi0_phy: phy@1a94400 {
++				compatible = "qcom,dsi-phy-28nm-8937";
++				reg = <0x01a94a00 0xd4>,
++				      <0x01a94400 0x280>,
++				      <0x01a94b80 0x30>;
++				reg-names = "dsi_pll",
++					    "dsi_phy",
++					    "dsi_phy_regulator";
++
++				#clock-cells = <1>;
++				#phy-cells = <0>;
++
++				clocks = <&gcc GCC_MDSS_AHB_CLK>,
++					 <&rpmcc RPM_SMD_XO_CLK_SRC>;
++				clock-names = "iface",
++					      "ref";
++
++				status = "disabled";
++			};
++
++			mdss_dsi1: dsi@1a96000 {
++				compatible = "qcom,mdss-dsi-ctrl";
++				reg = <0x01a96000 0x300>;
++				reg-names = "dsi_ctrl";
++
++				interrupt-parent = <&mdss>;
++				interrupts = <4>;
++
++				assigned-clocks = <&gcc MSM8937_BYTE1_CLK_SRC>,
++						  <&gcc MSM8937_PCLK1_CLK_SRC>;
++				assigned-clock-parents = <&mdss_dsi1_phy DSI_BYTE_PLL_CLK>,
++							 <&mdss_dsi1_phy DSI_PIXEL_PLL_CLK>;
++
++				clocks = <&gcc GCC_MDSS_MDP_CLK>,
++					 <&gcc GCC_MDSS_AHB_CLK>,
++					 <&gcc GCC_MDSS_AXI_CLK>,
++					 <&gcc MSM8937_GCC_MDSS_BYTE1_CLK>,
++					 <&gcc MSM8937_GCC_MDSS_PCLK1_CLK>,
++					 <&gcc MSM8937_GCC_MDSS_ESC1_CLK>;
++				clock-names = "mdp_core",
++					      "iface",
++					      "bus",
++					      "byte",
++					      "pixel",
++					      "core";
++				phys = <&mdss_dsi1_phy>;
++
++				operating-points-v2 = <&mdss_dsi1_opp_table>;
++				power-domains = <&rpmpd RPMPD_VDDCX>;
++
++				#address-cells = <1>;
++				#size-cells = <0>;
++
++				status = "disabled";
++
++				ports {
++					#address-cells = <1>;
++					#size-cells = <0>;
++
++					port@0 {
++						reg = <0>;
++						mdss_dsi1_in: endpoint {
++							remote-endpoint = <&mdp5_intf2_out>;
++						};
++					};
++
++					port@1 {
++						reg = <1>;
++						mdss_dsi1_out: endpoint {
++						};
++					};
++				};
++
++				mdss_dsi1_opp_table: opp-table {
++					compatible = "operating-points-v2";
++
++					opp-125000000 {
++						opp-hz = /bits/ 64 <125000000>;
++						required-opps = <&rpmpd_opp_svs>;
++					};
++
++					opp-187500000 {
++						opp-hz = /bits/ 64 <187500000>;
++						required-opps = <&rpmpd_opp_nom>;
++					};
++				};
++			};
++
++			mdss_dsi1_phy: phy@1a96a00 {
++				compatible = "qcom,dsi-phy-28nm-8937";
++				reg = <0x01a96a00 0xd4>,
++				      <0x01a96400 0x280>,
++				      <0x01a94b80 0x30>;
++				reg-names = "dsi_pll",
++					    "dsi_phy",
++					    "dsi_phy_regulator";
++
++				#clock-cells = <1>;
++				#phy-cells = <0>;
++
++				clocks = <&gcc GCC_MDSS_AHB_CLK>,
++					 <&rpmcc RPM_SMD_XO_CLK_SRC>;
++				clock-names = "iface",
++					      "ref";
++
++				status = "disabled";
++			};
++		};
++
++		camss: camss@1b00000 {
++			compatible = "qcom,msm8937-camss";
++			reg = <0x01b34000 0x1000>,
++			      <0x01b00030 0x4>,
++			      <0x01b35000 0x1000>,
++			      <0x01b00038 0x4>,
++			      <0x01b30000 0x100>,
++			      <0x01b30400 0x100>,
++			      <0x01b30800 0x100>,
++			      <0x01b31000 0x500>,
++			      <0x01b00020 0x10>,
++			      <0x01b10000 0x1000>,
++			      <0x01b14000 0x1000>;
++			reg-names = "csiphy0",
++				    "csiphy0_clk_mux",
++				    "csiphy1",
++				    "csiphy1_clk_mux",
++				    "csid0",
++				    "csid1",
++				    "csid2",
++				    "ispif",
++				    "csi_clk_mux",
++				    "vfe0",
++				    "vfe1";
++			interrupts = <GIC_SPI 78 IRQ_TYPE_EDGE_RISING>,
++				     <GIC_SPI 79 IRQ_TYPE_EDGE_RISING>,
++				     <GIC_SPI 51 IRQ_TYPE_EDGE_RISING>,
++				     <GIC_SPI 52 IRQ_TYPE_EDGE_RISING>,
++				     <GIC_SPI 153 IRQ_TYPE_EDGE_RISING>,
++				     <GIC_SPI 55 IRQ_TYPE_EDGE_RISING>,
++				     <GIC_SPI 57 IRQ_TYPE_EDGE_RISING>,
++				     <GIC_SPI 29 IRQ_TYPE_EDGE_RISING>;
++			interrupt-names = "csiphy0",
++					  "csiphy1",
++					  "csid0",
++					  "csid1",
++					  "csid2",
++					  "ispif",
++					  "vfe0",
++					  "vfe1";
++			power-domains = <&gcc VFE0_GDSC>, <&gcc VFE1_GDSC>;
++			clocks = <&gcc GCC_CAMSS_TOP_AHB_CLK>,
++				 <&gcc GCC_CAMSS_ISPIF_AHB_CLK>,
++				 <&gcc GCC_CAMSS_MICRO_AHB_CLK>,
++				 <&gcc GCC_CAMSS_CSI0PHYTIMER_CLK>,
++				 <&gcc GCC_CAMSS_CSI1PHYTIMER_CLK>,
++				 <&gcc GCC_CAMSS_CSI0_AHB_CLK>,
++				 <&gcc GCC_CAMSS_CSI0_CLK>,
++				 <&gcc GCC_CAMSS_CSI0PHY_CLK>,
++				 <&gcc GCC_CAMSS_CSI0PIX_CLK>,
++				 <&gcc GCC_CAMSS_CSI0RDI_CLK>,
++				 <&gcc GCC_CAMSS_CSI1_AHB_CLK>,
++				 <&gcc GCC_CAMSS_CSI1_CLK>,
++				 <&gcc GCC_CAMSS_CSI1PHY_CLK>,
++				 <&gcc GCC_CAMSS_CSI1PIX_CLK>,
++				 <&gcc GCC_CAMSS_CSI1RDI_CLK>,
++				 <&gcc GCC_CAMSS_CSI2_AHB_CLK>,
++				 <&gcc GCC_CAMSS_CSI2_CLK>,
++				 <&gcc GCC_CAMSS_CSI2PHY_CLK>,
++				 <&gcc GCC_CAMSS_CSI2PIX_CLK>,
++				 <&gcc GCC_CAMSS_CSI2RDI_CLK>,
++				 <&gcc GCC_CAMSS_AHB_CLK>,
++				 <&gcc GCC_CAMSS_VFE0_CLK>,
++				 <&gcc GCC_CAMSS_CSI_VFE0_CLK>,
++				 <&gcc GCC_CAMSS_VFE0_AHB_CLK>,
++				 <&gcc GCC_CAMSS_VFE0_AXI_CLK>,
++				 <&gcc GCC_CAMSS_VFE1_CLK>,
++				 <&gcc GCC_CAMSS_CSI_VFE1_CLK>,
++				 <&gcc GCC_CAMSS_VFE1_AHB_CLK>,
++				 <&gcc GCC_CAMSS_VFE1_AXI_CLK>;
++			clock-names = "top_ahb",
++				      "ispif_ahb",
++				      "micro_ahb",
++				      "csiphy0_timer",
++				      "csiphy1_timer",
++				      "csi0_ahb",
++				      "csi0",
++				      "csi0_phy",
++				      "csi0_pix",
++				      "csi0_rdi",
++				      "csi1_ahb",
++				      "csi1",
++				      "csi1_phy",
++				      "csi1_pix",
++				      "csi1_rdi",
++				      "csi2_ahb",
++				      "csi2",
++				      "csi2_phy",
++				      "csi2_pix",
++				      "csi2_rdi",
++				      "ahb",
++				      "vfe0",
++				      "csi_vfe0",
++				      "vfe_ahb",
++				      "vfe_axi",
++				      "vfe1",
++				      "csi_vfe1",
++				      "vfe1_ahb",
++				      "vfe1_axi";
++			iommus = <&apps_iommu 0x14>;
++			status = "disabled";
++			ports {
++				#address-cells = <1>;
++				#size-cells = <0>;
++			};
++		};
++
++		cci: cci@1b0c000 {
++			compatible = "qcom,msm8974-cci";
++			reg = <0x01b0c000 0x1000>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			interrupts = <GIC_SPI 50 IRQ_TYPE_EDGE_RISING>;
++			clocks = <&gcc GCC_CAMSS_TOP_AHB_CLK>,
++				 <&gcc GCC_CAMSS_CCI_AHB_CLK>,
++				 <&gcc GCC_CAMSS_CCI_CLK>,
++				 <&gcc GCC_CAMSS_AHB_CLK>;
++			clock-names = "camss_top_ahb", "cci_ahb",
++				      "cci", "camss_ahb";
++			assigned-clocks = <&gcc GCC_CAMSS_CCI_AHB_CLK>,
++					  <&gcc GCC_CAMSS_CCI_CLK>;
++			assigned-clock-rates = <80000000>, <19200000>;
++			pinctrl-0 = <&cci0_default>, <&cci1_default>;
++			pinctrl-names = "default";
++			status = "disabled";
++
++			cci_i2c0: i2c-bus@0 {
++				reg = <0>;
++				clock-frequency = <400000>;
++				#address-cells = <1>;
++				#size-cells = <0>;
++			};
++
++			cci_i2c1: i2c-bus@1 {
++				reg = <1>;
++				clock-frequency = <400000>;
++				#address-cells = <1>;
++				#size-cells = <0>;
++			};
++		};
++
++		venus: venus@1d00000 {
++			compatible = "qcom,msm8937-venus";
++			reg = <0x1d00000 0xff000>;
++			clocks = <&gcc GCC_VENUS0_VCODEC0_CLK>,
++				 <&gcc GCC_VENUS0_AHB_CLK>,
++				 <&gcc GCC_VENUS0_AXI_CLK>,
++				 <&gcc GCC_VENUS0_CORE0_VCODEC0_CLK>;
++			clock-names = "core", "iface", "bus", "vcodec0_core";
++			interrupts = <GIC_SPI 44 IRQ_TYPE_LEVEL_HIGH>;
++			iommus = <&apps_iommu 0x16>;
++			memory-region = <&venus_mem>;
++			power-domains = <&gcc VENUS_GDSC>, <&gcc VENUS_CORE0_GDSC>;
++			power-domain-names = "venus", "vcodec0";
++
++			venus_opp_table: opp-table {
++				compatible = "operating-points-v2";
++
++				opp-166150000 {
++					opp-hz = /bits/ 64 <166150000>;
++					required-opps = <&rpmpd_opp_min_svs>;
++				};
++
++				opp-240000000 {
++					opp-hz = /bits/ 64 <240000000>;
++					required-opps = <&rpmpd_opp_low_svs>;
++				};
++
++				opp-308571428 {
++					opp-hz = /bits/ 64 <308571428>;
++					required-opps = <&rpmpd_opp_nom>;
++				};
++
++				opp-320000000 {
++					opp-hz = /bits/ 64 <320000000>;
++					required-opps = <&rpmpd_opp_nom_plus>;
++				};
++
++				opp-360000000 {
++					opp-hz = /bits/ 64 <360000000>;
++					required-opps = <&rpmpd_opp_turbo>;
++				};
++			};
++		};
++
++		gpu: gpu@1c00000 {
++			compatible = "qcom,adreno-505.0", "qcom,adreno";
++			reg = <0x01c00000 0x40000>;
++			reg-names = "kgsl_3d0_reg_memory";
++			interrupts = <GIC_SPI 33 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "kgsl_3d0_irq";
++			#cooling-cells = <2>;
++			clocks = <&gcc GCC_OXILI_GFX3D_CLK>,
++				 <&gcc GCC_OXILI_AHB_CLK>,
++				 <&gcc GCC_BIMC_GFX_CLK>,
++				 <&gcc GCC_BIMC_GPU_CLK>,
++				 <&gcc MSM8937_GCC_OXILI_TIMER_CLK>,
++				 <&gcc MSM8937_GCC_OXILI_AON_CLK>;
++			clock-names = "core",
++				      "iface",
++				      "mem_iface",
++				      "alt_mem_iface",
++				      "rbbmtimer",
++				      "alwayson";
++			operating-points-v2 = <&gpu_opp_table>;
++			power-domains = <&gcc OXILI_GX_GDSC>;
++
++			iommus = <&adreno_smmu 0>;
++
++			status = "disabled";
++
++			gpu_opp_table: opp-table {
++				compatible = "operating-points-v2";
++
++				opp-19200000 {
++					opp-hz = /bits/ 64 <19200000>;
++					opp-supported-hw = <0xff>;
++					required-opps = <&rpmpd_opp_min_svs>;
++				};
++
++				opp-216000000 {
++					opp-hz = /bits/ 64 <216000000>;
++					opp-supported-hw = <0xff>;
++					required-opps = <&rpmpd_opp_svs>;
++				};
++
++				opp-300000000 {
++					opp-hz = /bits/ 64 <300000000>;
++					opp-supported-hw = <0xff>;
++					required-opps = <&rpmpd_opp_svs_plus>;
++				};
++
++				opp-375000000 {
++					opp-hz = /bits/ 64 <375000000>;
++					opp-supported-hw = <0xff>;
++					required-opps = <&rpmpd_opp_nom>;
++				};
++
++				opp-400000000 {
++					opp-hz = /bits/ 64 <400000000>;
++					opp-supported-hw = <0xff>;
++					required-opps = <&rpmpd_opp_nom_plus>;
++				};
++
++				opp-450000000 {
++					opp-hz = /bits/ 64 <450000000>;
++					opp-supported-hw = <0xff>;
++					required-opps = <&rpmpd_opp_turbo>;
++				};
++			};
++		};
++
++		adreno_smmu: iommu@1c40000 {
++			compatible = "qcom,msm8996-smmu-v2",
++				     "qcom,adreno-smmu",
++				     "qcom,smmu-v2";
++			reg = <0x01c40000 0x10000>;
++
++			#global-interrupts = <1>;
++			interrupts = <GIC_SPI 199 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 225 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 232 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 233 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 234 IRQ_TYPE_LEVEL_HIGH>;
++			#iommu-cells = <1>;
++
++			clocks = <&gcc GCC_BIMC_GFX_CLK>,
++				 <&gcc GCC_OXILI_AHB_CLK>;
++			clock-names = "bus",
++				      "iface";
++
++			power-domains = <&gcc MSM8937_OXILI_CX_GDSC>;
++		};
++
++		apps_iommu: iommu@1e20000 {
++			compatible = "qcom,msm8937-iommu", "qcom,msm-iommu-v1";
++			ranges = <0 0x01e20000 0x20000>;
++
++			clocks = <&gcc GCC_SMMU_CFG_CLK>,
++				 <&gcc GCC_APSS_TCU_CLK>;
++			clock-names = "iface",
++				      "bus";
++
++			qcom,iommu-secure-id = <17>;
++
++			#address-cells = <1>;
++			#iommu-cells = <1>;
++			#size-cells = <1>;
++
++			/* VFE */
++			iommu-ctx@14000 {
++				compatible = "qcom,msm-iommu-v1-ns";
++				reg = <0x14000 0x1000>;
++				interrupts = <GIC_SPI 111 IRQ_TYPE_LEVEL_HIGH>;
++			};
++
++			/* MDP_0 */
++			iommu-ctx@15000 {
++				compatible = "qcom,msm-iommu-v1-ns";
++				reg = <0x15000 0x1000>;
++				interrupts = <GIC_SPI 112 IRQ_TYPE_LEVEL_HIGH>;
++			};
++
++			/* VENUS_NS */
++			iommu-ctx@16000 {
++				compatible = "qcom,msm-iommu-v1-sec";
++				reg = <0x16000 0x1000>;
++				interrupts = <GIC_SPI 113 IRQ_TYPE_LEVEL_HIGH>;
++			};
++		};
++
++		spmi_bus: spmi@200f000 {
++			compatible = "qcom,spmi-pmic-arb";
++			reg = <0x0200f000 0x001000>,
++			      <0x02400000 0x800000>,
++			      <0x02c00000 0x800000>,
++			      <0x03800000 0x200000>,
++			      <0x0200a000 0x002100>;
++			reg-names = "core",
++				    "chnls",
++				    "obsrvr",
++				    "intr",
++				    "cnfg";
++			interrupt-names = "periph_irq";
++			interrupts-extended = <&mpm 62 IRQ_TYPE_LEVEL_HIGH>;
++			qcom,ee = <0>;
++			qcom,channel = <0>;
++			#address-cells = <2>;
++			#size-cells = <0>;
++			interrupt-controller;
++			#interrupt-cells = <4>;
++		};
++
++		bam_dmux_dma: dma-controller@4044000 {
++			compatible = "qcom,bam-v1.7.0";
++			reg = <0x04044000 0x19000>;
++			interrupts = <GIC_SPI 162 IRQ_TYPE_LEVEL_HIGH>;
++			#dma-cells = <1>;
++			qcom,ee = <0>;
++
++			num-channels = <6>;
++			qcom,num-ees = <1>;
++			qcom,powered-remotely;
++
++			status = "disabled";
++		};
++
++		modem: remoteproc@4080000 {
++			compatible = "qcom,msm8937-mss-pil";
++			reg = <0x04080000 0x100>,
++			      <0x04020000 0x040>;
++
++			reg-names = "qdsp6", "rmb";
++
++			interrupts-extended = <&intc GIC_SPI 24 IRQ_TYPE_EDGE_RISING>,
++					      <&modem_smp2p_in 0 IRQ_TYPE_EDGE_RISING>,
++					      <&modem_smp2p_in 1 IRQ_TYPE_EDGE_RISING>,
++					      <&modem_smp2p_in 2 IRQ_TYPE_EDGE_RISING>,
++					      <&modem_smp2p_in 3 IRQ_TYPE_EDGE_RISING>;
++			interrupt-names = "wdog", "fatal", "ready",
++					  "handover", "stop-ack";
++
++			power-domains = <&rpmpd MSM8937_VDDCX>,
++					<&rpmpd MSM8937_VDDMX>;
++			power-domain-names = "cx", "mx";
++
++			clocks = <&gcc GCC_MSS_CFG_AHB_CLK>,
++				 <&gcc GCC_MSS_Q6_BIMC_AXI_CLK>,
++				 <&gcc GCC_BOOT_ROM_AHB_CLK>,
++				 <&rpmcc RPM_SMD_XO_CLK_SRC>;
++			clock-names = "iface", "bus", "mem", "xo";
++
++			qcom,smem-states = <&modem_smp2p_out 0>;
++			qcom,smem-state-names = "stop";
++
++			resets = <&gcc GCC_MSS_BCR>;
++			reset-names = "mss_restart";
++
++			qcom,halt-regs = <&tcsr 0x18000 0x19000 0x1a000>;
++
++			status = "disabled";
++
++			bam_dmux: bam-dmux {
++				compatible = "qcom,bam-dmux";
++
++				interrupt-parent = <&hexagon_smsm>;
++				interrupts = <1 IRQ_TYPE_EDGE_BOTH>, <11 IRQ_TYPE_EDGE_BOTH>;
++				interrupt-names = "pc", "pc-ack";
++
++				qcom,smem-states = <&apps_smsm 1>, <&apps_smsm 11>;
++				qcom,smem-state-names = "pc", "pc-ack";
++
++				dmas = <&bam_dmux_dma 4>, <&bam_dmux_dma 5>;
++				dma-names = "tx", "rx";
++
++				status = "disabled";
++			};
++
++			mba {
++				memory-region = <&mba_mem>;
++			};
++
++			mpss {
++				memory-region = <&mpss_mem>;
++			};
++
++			smd-edge {
++				interrupts = <GIC_SPI 25 IRQ_TYPE_EDGE_RISING>;
++
++				qcom,smd-edge = <0>;
++				mboxes = <&apcs1 12>;
++				qcom,remote-pid = <1>;
++
++				label = "modem";
++			};
++		};
++
++		sdhc_1: mmc@7824900 {
++			compatible = "qcom,sdhci-msm-v4";
++			reg = <0x07824900 0x500>,
++			      <0x07824000 0x800>;
++			reg-names = "hc",
++				    "core";
++
++			interrupts = <GIC_SPI 123 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 138 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "hc_irq",
++					  "pwr_irq";
++			clocks = <&gcc GCC_SDCC1_AHB_CLK>,
++				 <&gcc GCC_SDCC1_APPS_CLK>,
++				 <&rpmcc RPM_SMD_XO_CLK_SRC>;
++			clock-names = "iface",
++				      "core",
++				      "xo";
++			pinctrl-0 = <&sdc1_default>;
++			pinctrl-1 = <&sdc1_sleep>;
++			pinctrl-names = "default",
++					"sleep";
++			power-domains = <&rpmpd RPMPD_VDDCX>;
++			mmc-hs200-1_8v;
++			mmc-hs400-1_8v;
++			mmc-ddr-1_8v;
++			bus-width = <8>;
++			non-removable;
++			status = "disabled";
++		};
++
++		sdhc_2: mmc@7864900 {
++			compatible = "qcom,sdhci-msm-v4";
++			reg = <0x07864900 0x500>,
++			      <0x07864000 0x800>;
++			reg-names = "hc",
++				    "core";
++
++			interrupts = <GIC_SPI 125 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 221 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "hc_irq",
++					  "pwr_irq";
++			clocks = <&gcc GCC_SDCC2_AHB_CLK>,
++				 <&gcc GCC_SDCC2_APPS_CLK>,
++				 <&rpmcc RPM_SMD_XO_CLK_SRC>;
++			clock-names = "iface",
++				      "core",
++				      "xo";
++			pinctrl-0 = <&sdc2_default>;
++			pinctrl-1 = <&sdc2_sleep>;
++			pinctrl-names = "default",
++					"sleep";
++			power-domains = <&rpmpd RPMPD_VDDCX>;
++			bus-width = <4>;
++			status = "disabled";
++		};
++
++		blsp1_dma: dma-controller@7884000 {
++			compatible = "qcom,bam-v1.7.0";
++			reg = <0x07884000 0x1f000>;
++			interrupts = <GIC_SPI 238 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc GCC_BLSP1_AHB_CLK>;
++			clock-names = "bam_clk";
++			qcom,controlled-remotely;
++			#dma-cells = <1>;
++			num-channels = <12>;
++			qcom,num-ees = <4>;
++			qcom,ee = <0>;
++		};
++
++		blsp1_uart2: serial@78b0000 {
++			compatible = "qcom,msm-uartdm-v1.4", "qcom,msm-uartdm";
++			reg = <0x078b0000 0x200>;
++			interrupts = <GIC_SPI 108 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc GCC_BLSP1_UART2_APPS_CLK>,
++				 <&gcc GCC_BLSP1_AHB_CLK>;
++			clock-names = "core",
++				      "iface";
++			dmas = <&blsp1_dma 2>,
++			       <&blsp1_dma 3>;
++			dma-names = "tx",
++				    "rx";
++			pinctrl-0 = <&blsp1_uart2_default>;
++			pinctrl-1 = <&blsp1_uart2_sleep>;
++			pinctrl-names = "default",
++					"sleep";
++			status = "disabled";
++		};
++
++		blsp1_i2c2: i2c@78b6000 {
++			compatible = "qcom,i2c-qup-v2.2.1";
++			reg = <0x078b6000 0x600>;
++			interrupts = <GIC_SPI 96 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc GCC_BLSP1_QUP2_I2C_APPS_CLK>,
++				 <&gcc GCC_BLSP1_AHB_CLK>;
++			clock-names = "core", "iface";
++			dmas = <&blsp1_dma 6>,
++			       <&blsp1_dma 7>;
++			dma-names = "tx",
++				    "rx";
++			pinctrl-0 = <&blsp1_i2c2_default>;
++			pinctrl-1 = <&blsp1_i2c2_sleep>;
++			pinctrl-names = "default",
++					"sleep";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		blsp1_i2c3: i2c@78b7000 {
++			compatible = "qcom,i2c-qup-v2.2.1";
++			reg = <0x078b7000 0x600>;
++			interrupts = <GIC_SPI 97 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc GCC_BLSP1_QUP3_I2C_APPS_CLK>,
++				 <&gcc GCC_BLSP1_AHB_CLK>;
++			clock-names = "core",
++				      "iface";
++			dmas = <&blsp1_dma 8>,
++			       <&blsp1_dma 9>;
++			dma-names = "tx",
++				    "rx";
++			pinctrl-0 = <&blsp1_i2c3_default>;
++			pinctrl-1 = <&blsp1_i2c3_sleep>;
++			pinctrl-names = "default",
++					"sleep";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		blsp1_spi3: spi@78b7000 {
++			compatible = "qcom,spi-qup-v2.2.1";
++			reg = <0x078b7000 0x600>;
++			interrupts = <GIC_SPI 97 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc GCC_BLSP1_QUP3_SPI_APPS_CLK>,
++				 <&gcc GCC_BLSP1_AHB_CLK>;
++			clock-names = "core",
++				      "iface";
++			dmas = <&blsp1_dma 8>,
++			       <&blsp1_dma 9>;
++			dma-names = "tx",
++				    "rx";
++			pinctrl-0 = <&blsp1_spi3_default>;
++			pinctrl-1 = <&blsp1_spi3_sleep>;
++			pinctrl-names = "default",
++					"sleep";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		blsp1_i2c4: i2c@78b8000 {
++			compatible = "qcom,i2c-qup-v2.2.1";
++			reg = <0x078b8000 0x500>;
++			interrupts = <GIC_SPI 98 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc GCC_BLSP1_QUP4_I2C_APPS_CLK>,
++				 <&gcc GCC_BLSP1_AHB_CLK>;
++			clock-names = "core",
++				      "iface";
++			dmas = <&blsp1_dma 10>,
++			       <&blsp1_dma 11>;
++			dma-names = "tx",
++				    "rx";
++			pinctrl-0 = <&blsp1_i2c4_default>;
++			pinctrl-1 = <&blsp1_i2c4_sleep>;
++			pinctrl-names = "default",
++					"sleep";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		blsp2_dma: dma-controller@7ac4000 {
++			compatible = "qcom,bam-v1.7.0";
++			reg = <0x07ac4000 0x1d000>;
++			interrupts = <GIC_SPI 239 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc GCC_BLSP2_AHB_CLK>;
++			clock-names = "bam_clk";
++			qcom,controlled-remotely;
++			#dma-cells = <1>;
++			num-channels = <10>;
++			qcom,num-ees = <4>;
++			qcom,ee = <0>;
++		};
++
++		blsp2_i2c1: i2c@7af5000 {
++			compatible = "qcom,i2c-qup-v2.2.1";
++			reg = <0x07af5000 0x600>;
++			interrupts = <GIC_SPI 299 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc GCC_BLSP2_QUP1_I2C_APPS_CLK>,
++				 <&gcc GCC_BLSP2_AHB_CLK>;
++			clock-names = "core",
++				      "iface";
++			dmas = <&blsp2_dma 4>,
++			       <&blsp2_dma 5>;
++			dma-names = "tx",
++				    "rx";
++			pinctrl-0 = <&blsp2_i2c1_default>;
++			pinctrl-1 = <&blsp2_i2c1_sleep>;
++			pinctrl-names = "default",
++					"sleep";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		blsp2_spi2: spi@7af6000 {
++			compatible = "qcom,spi-qup-v2.2.1";
++			reg = <0x07af6000 0x600>;
++			interrupts = <GIC_SPI 300 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc GCC_BLSP2_QUP2_SPI_APPS_CLK>,
++				 <&gcc GCC_BLSP2_AHB_CLK>;
++			clock-names = "core",
++				      "iface";
++			dmas = <&blsp2_dma 6>,
++			       <&blsp2_dma 7>;
++			dma-names = "tx",
++				    "rx";
++			pinctrl-0 = <&blsp2_spi2_default>;
++			pinctrl-1 = <&blsp2_spi2_sleep>;
++			pinctrl-names = "default",
++					"sleep";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		blsp2_i2c4: i2c@7af8000 {
++			compatible = "qcom,i2c-qup-v2.2.1";
++			reg = <0x07af8000 0x600>;
++			interrupts = <GIC_SPI 302 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc MSM8937_GCC_BLSP2_QUP4_I2C_APPS_CLK>,
++				 <&gcc GCC_BLSP2_AHB_CLK>;
++			clock-names = "core",
++				      "iface";
++			/*
++			 * No DMA: the vendor kernel uses BLSP2 BAM pipes 10/11
++			 * here, beyond the 10 channels blsp2_dma describes.
++			 */
++			pinctrl-0 = <&blsp2_i2c4_default>;
++			pinctrl-1 = <&blsp2_i2c4_sleep>;
++			pinctrl-names = "default",
++					"sleep";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		usb: usb@78db000 {
++			compatible = "qcom,ci-hdrc";
++			reg = <0x078db000 0x200>,
++			      <0x078db200 0x200>;
++			interrupts = <GIC_SPI 134 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 140 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&gcc GCC_USB_HS_AHB_CLK>,
++				 <&gcc GCC_USB_HS_SYSTEM_CLK>;
++			clock-names = "iface",
++				      "core";
++			assigned-clocks = <&gcc GCC_USB_HS_SYSTEM_CLK>;
++			assigned-clock-rates = <80000000>;
++			resets = <&gcc GCC_USB_HS_BCR>;
++			reset-names = "core";
++			phy_type = "ulpi";
++			dr_mode = "otg";
++			hnp-disable;
++			srp-disable;
++			adp-disable;
++			ahb-burst-config = <0>;
++			phy-names = "usb-phy";
++			phys = <&usb_hs_phy>;
++			status = "disabled";
++			#reset-cells = <1>;
++		};
++
++		wcnss: remoteproc@a204000 {
++			compatible = "qcom,pronto-v3-pil", "qcom,pronto";
++			reg = <0x0a204000 0x2000>,
++			      <0x0a202000 0x1000>,
++			      <0x0a21b000 0x3000>;
++			reg-names = "ccu",
++				    "dxe",
++				    "pmu";
++
++			memory-region = <&wcnss_mem>;
++
++			interrupts-extended = <&intc GIC_SPI 149 IRQ_TYPE_EDGE_RISING>,
++					      <&wcnss_smp2p_in 0 IRQ_TYPE_EDGE_RISING>,
++					      <&wcnss_smp2p_in 1 IRQ_TYPE_EDGE_RISING>,
++					      <&wcnss_smp2p_in 2 IRQ_TYPE_EDGE_RISING>,
++					      <&wcnss_smp2p_in 3 IRQ_TYPE_EDGE_RISING>;
++			interrupt-names = "wdog",
++					  "fatal",
++					  "ready",
++					  "handover",
++					  "stop-ack";
++
++			power-domains = <&rpmpd RPMPD_VDDCX>,
++					<&rpmpd RPMPD_VDDMX>;
++			power-domain-names = "cx",
++					     "mx";
++
++			qcom,smem-states = <&wcnss_smp2p_out 0>;
++			qcom,smem-state-names = "stop";
++
++			pinctrl-0 = <&wcnss_pin_a>;
++			pinctrl-names = "default";
++
++			status = "disabled";
++
++			wcnss_iris: iris {
++				clocks = <&rpmcc RPM_SMD_RF_CLK2>;
++				clock-names = "xo";
++			};
++
++			smd-edge {
++				interrupts = <GIC_SPI 142 IRQ_TYPE_EDGE_RISING>;
++
++				mboxes = <&apcs1 17>;
++				qcom,smd-edge = <6>;
++				qcom,remote-pid = <4>;
++
++				label = "pronto";
++
++				wcnss_ctrl: wcnss {
++					compatible = "qcom,wcnss";
++					qcom,smd-channels = "WCNSS_CTRL";
++
++					qcom,mmio = <&wcnss>;
++
++					wcnss_bt: bluetooth {
++						compatible = "qcom,wcnss-bt";
++					};
++
++					wcnss_wifi: wifi {
++						compatible = "qcom,wcnss-wlan";
++
++						interrupts = <GIC_SPI 145 IRQ_TYPE_LEVEL_HIGH>,
++							     <GIC_SPI 146 IRQ_TYPE_LEVEL_HIGH>;
++						interrupt-names = "tx",
++								  "rx";
++
++						qcom,smem-states = <&apps_smsm 10>, <&apps_smsm 9>;
++						qcom,smem-state-names = "tx-enable",
++									"tx-rings-empty";
++					};
++				};
++			};
++		};
++
++		intc: interrupt-controller@b000000 {
++			compatible = "qcom,msm-qgic2";
++			interrupt-controller;
++			#interrupt-cells = <3>;
++			reg = <0x0b000000 0x1000>,
++			      <0x0b002000 0x1000>;
++		};
++
++		apcs1: mailbox@b011000 {
++			compatible = "qcom,msm8939-apcs-kpss-global", "syscon";
++			reg = <0x0b011000 0x1000>;
++			#mbox-cells = <1>;
++			clocks = <&a53pll_c1>, <&gcc GPLL0_EARLY>, <&rpmcc RPM_SMD_XO_A_CLK_SRC>;
++			clock-names = "pll", "aux", "ref";
++			#clock-cells = <0>;
++			assigned-clocks = <&apcs2>;
++			assigned-clock-rates = <533333333>;
++		};
++
++		a53pll_c1: clock@b016000 {
++			compatible = "qcom,msm8939-a53pll";
++			reg = <0x0b016000 0x40>;
++			clocks = <&xo_board>;
++			clock-names = "xo";
++			#clock-cells = <0>;
++			operating-points-v2 = <&pll_opp_table_c1>;
++
++			pll_opp_table_c1: opp-table {
++				compatible = "operating-points-v2";
++
++				opp-960000000 {
++					opp-hz = /bits/ 64 <960000000>;
++				};
++
++				opp-1094400000 {
++					opp-hz = /bits/ 64 <1094400000>;
++				};
++
++				opp-1209600000 {
++					opp-hz = /bits/ 64 <1209600000>;
++				};
++
++				opp-1248000000 {
++					opp-hz = /bits/ 64 <1248000000>;
++				};
++
++				opp-1344000000 {
++					opp-hz = /bits/ 64 <1344000000>;
++				};
++
++				opp-1401600000 {
++				      opp-hz = /bits/ 64 <1401600000>;
++				};
++			};
++		};
++
++		watchdog@b017000 {
++			compatible = "qcom,apss-wdt-qcs404", "qcom,kpss-wdt";
++			reg = <0x0b017000 0x1000>;
++			clocks = <&sleep_clk>;
++		};
++
++		apcs0: mailbox@b111000 {
++			compatible = "qcom,msm8939-apcs-kpss-global", "syscon";
++			reg = <0x0b111000 0x1000>;
++			#mbox-cells = <1>;
++			clocks = <&a53pll_c0>, <&gcc GPLL0_EARLY>, <&rpmcc RPM_SMD_XO_A_CLK_SRC>;
++			clock-names = "pll", "aux", "ref";
++			#clock-cells = <0>;
++		};
++
++		a53pll_c0: clock@b116000 {
++			compatible = "qcom,msm8939-a53pll";
++			reg = <0x0b116000 0x40>;
++			clocks = <&xo_board>;
++			clock-names = "xo";
++			#clock-cells = <0>;
++			operating-points-v2 = <&pll_opp_table_c0>;
++
++			pll_opp_table_c0: opp-table {
++				compatible = "operating-points-v2";
++
++				opp-768000000 {
++					opp-hz = /bits/ 64 <768000000>;
++				};
++
++				opp-902400000 {
++					opp-hz = /bits/ 64 <902400000>;
++				};
++
++				opp-998400000 {
++					opp-hz = /bits/ 64 <998400000>;
++				};
++
++				opp-1094400000 {
++					opp-hz = /bits/ 64 <1094400000>;
++				};
++
++			};
++		};
++
++		timer@b120000 {
++			compatible = "arm,armv7-timer-mem";
++			reg = <0x0b120000 0x1000>;
++			ranges;
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			frame@b121000 {
++				reg = <0x0b121000 0x1000>,
++				      <0x0b122000 0x1000>;
++				frame-number = <0>;
++				interrupts = <GIC_SPI 8 IRQ_TYPE_LEVEL_HIGH>,
++					     <GIC_SPI 7 IRQ_TYPE_LEVEL_HIGH>;
++			};
++
++			frame@b123000 {
++				reg = <0x0b123000 0x1000>;
++				frame-number = <1>;
++				interrupts = <GIC_SPI 9 IRQ_TYPE_LEVEL_HIGH>;
++				status = "disabled";
++			};
++
++			frame@b124000 {
++				reg = <0x0b124000 0x1000>;
++				frame-number = <2>;
++				interrupts = <GIC_SPI 10 IRQ_TYPE_LEVEL_HIGH>;
++				status = "disabled";
++			};
++
++			frame@b125000 {
++				reg = <0x0b125000 0x1000>;
++				frame-number = <3>;
++				interrupts = <GIC_SPI 11 IRQ_TYPE_LEVEL_HIGH>;
++				status = "disabled";
++			};
++
++			frame@b126000 {
++				reg = <0x0b126000 0x1000>;
++				frame-number = <4>;
++				interrupts = <GIC_SPI 12 IRQ_TYPE_LEVEL_HIGH>;
++				status = "disabled";
++			};
++
++			frame@b127000 {
++				reg = <0x0b127000 0x1000>;
++				frame-number = <5>;
++				interrupts = <GIC_SPI 13 IRQ_TYPE_LEVEL_HIGH>;
++				status = "disabled";
++			};
++
++			frame@b128000 {
++				reg = <0x0b128000 0x1000>;
++				frame-number = <6>;
++				interrupts = <GIC_SPI 14 IRQ_TYPE_LEVEL_HIGH>;
++				status = "disabled";
++			};
++		};
++
++		apcs2: mailbox@b1d1000 {
++			compatible = "qcom,msm8939-apcs-kpss-global", "syscon";
++			reg = <0x0b1d1000 0x1000>;
++			#mbox-cells = <1>;
++			clocks = <&gcc GPLL0_EARLY>,
++				 <&gcc GPLL0_EARLY>,
++				 <&rpmcc RPM_SMD_XO_A_CLK_SRC>;
++			clock-names = "pll", "aux", "ref";
++			#clock-cells = <0>;
++		};
++
++		sound: sound-card@c051000 {
++			compatible = "qcom,msm8916-qdsp6-sndcard";
++			reg = <0x0c051000 0x4>,
++			      <0x0c051004 0x4>,
++			      <0x0c055000 0x4>,
++			      <0x0c052000 0x4>;
++			reg-names = "mic-iomux",
++				    "spkr-iomux",
++				    "pri-iomux",
++				    "quin-iomux";
++			status = "disabled";
++		};
++
++		lpass_codec: codec@c0f0000 {
++			compatible = "qcom,msm8916-wcd-digital-codec";
++			reg = <0x0c0f0000 0x400>;
++			#sound-dai-cells = <1>;
++
++			clocks = <&q6afecc LPASS_CLK_ID_INTERNAL_DIGITAL_CODEC_CORE
++					   LPASS_CLK_ATTRIBUTE_COUPLE_NO>,
++				 <&rpmcc RPM_SMD_XO_A_CLK_SRC>;
++			clock-names = "mclk", "ahbix-clk";
++			assigned-clocks = <&q6afecc LPASS_CLK_ID_INTERNAL_DIGITAL_CODEC_CORE
++						    LPASS_CLK_ATTRIBUTE_COUPLE_NO>;
++			assigned-clock-rates = <9600000>;
++			status = "disabled";
++		};
++
++		adsp: remoteproc@c200000 {
++			compatible = "qcom,msm8996-adsp-pil";
++			reg = <0x0c200000 0x100>;
++
++			memory-region = <&adsp_mem>;
++
++			interrupts-extended = <&intc GIC_SPI 293 IRQ_TYPE_EDGE_RISING>,
++					      <&adsp_smp2p_in 0 IRQ_TYPE_EDGE_RISING>,
++					      <&adsp_smp2p_in 1 IRQ_TYPE_EDGE_RISING>,
++					      <&adsp_smp2p_in 2 IRQ_TYPE_EDGE_RISING>,
++					      <&adsp_smp2p_in 3 IRQ_TYPE_EDGE_RISING>;
++			interrupt-names = "wdog", "fatal", "ready", "handover", "stop-ack";
++
++			clocks = <&rpmcc RPM_SMD_BB_CLK1>;
++			clock-names = "xo";
++
++			power-domains = <&rpmpd MSM8937_VDDCX>;
++			power-domain-names = "cx";
++
++			qcom,smem-states = <&adsp_smp2p_out 0>;
++			qcom,smem-state-names = "stop";
++
++			status = "disabled";
++
++			smd-edge {
++				interrupts = <GIC_SPI 289 IRQ_TYPE_EDGE_RISING>;
++
++				mboxes = <&apcs1 8>;
++
++				qcom,smd-edge = <1>;
++				qcom,remote-pid = <2>;
++
++				apr: apr {
++					compatible = "qcom,apr-v2";
++					qcom,smd-channels = "apr_audio_svc";
++					qcom,apr-domain = <APR_DOMAIN_ADSP>;
++					#address-cells = <1>;
++					#size-cells = <0>;
++					status = "disabled";
++
++					q6core: service@3 {
++						compatible = "qcom,q6core";
++						reg = <APR_SVC_ADSP_CORE>;
++					};
++
++					q6afe: service@4 {
++						compatible = "qcom,q6afe";
++						reg = <APR_SVC_AFE>;
++
++						q6afedai: dais {
++							compatible = "qcom,q6afe-dais";
++							#address-cells = <1>;
++							#size-cells = <0>;
++							#sound-dai-cells = <1>;
++
++							dai@16 {
++								reg = <PRIMARY_MI2S_RX>;
++								qcom,sd-lines = <0 1>;
++							};
++
++							dai@20 {
++								reg = <TERTIARY_MI2S_TX>;
++								qcom,sd-lines = <0 1>;
++							};
++
++							dai@127 {
++								reg = <QUINARY_MI2S_RX>;
++								qcom,sd-lines = <0>;
++							};
++						};
++
++						q6afecc: clock-controller {
++							compatible = "qcom,q6afe-clocks";
++							#clock-cells = <2>;
++						};
++					};
++
++					q6asm: service@7 {
++						compatible = "qcom,q6asm";
++						reg = <APR_SVC_ASM>;
++
++						q6asmdai: dais {
++							compatible = "qcom,q6asm-dais";
++							#address-cells = <1>;
++							#size-cells = <0>;
++							#sound-dai-cells = <1>;
++
++							dai@0 {
++								reg = <0>;
++								direction = <Q6ASM_DAI_RX>;
++							};
++
++							dai@1 {
++								reg = <1>;
++								direction = <Q6ASM_DAI_TX>;
++							};
++
++							dai@2 {
++								reg = <2>;
++								direction = <Q6ASM_DAI_RX>;
++							};
++
++							dai@3 {
++								reg = <3>;
++								direction = <Q6ASM_DAI_RX>;
++								is-compress-dai;
++							};
++						};
++					};
++
++					q6adm: service@8 {
++						compatible = "qcom,q6adm";
++						reg = <APR_SVC_ADM>;
++
++						q6routing: routing {
++							compatible = "qcom,q6adm-routing";
++							#sound-dai-cells = <0>;
++						};
++					};
++
++					q6mvm: service@9 {
++						compatible = "qcom,q6mvm";
++						reg = <APR_SVC_ADSP_MVM>;
++
++						q6voicedai: dais {
++							compatible = "qcom,q6voice-dais";
++							#sound-dai-cells = <1>;
++						};
++					};
++
++					q6cvs: service@a {
++						compatible = "qcom,q6cvs";
++						reg = <APR_SVC_ADSP_CVS>;
++					};
++
++					q6cvp: service@b {
++						compatible = "qcom,q6cvp";
++						reg = <APR_SVC_ADSP_CVP>;
++					};
++				};
++			};
++		};
++	};
++
++	thermal_zones: thermal-zones {
++		aoss-thermal {
++			thermal-sensors = <&tsens 0>;
++
++			trips {
++				aoss_alert0: trip-point0 {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		mdm-core-thermal {
++			thermal-sensors = <&tsens 1>;
++
++			trips {
++				mdm_core_alert0: trip-point0 {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		q6-thermal {
++			thermal-sensors = <&tsens 2>;
++
++			trips {
++				q6_alert0: trip-point0 {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		camera-thermal {
++			thermal-sensors = <&tsens 3>;
++
++			trips {
++				camera_alert0: trip-point0 {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		cpuss1-thermal {
++			thermal-sensors = <&tsens 4>;
++
++			cooling-maps {
++				map0 {
++					trip = <&cpuss1_alert0>;
++					cooling-device = <&cpu4 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu5 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu6 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu7 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++			};
++
++			trips {
++				cpuss1_alert0: trip-point0 {
++					temperature = <75000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				cpuss1_alert1: trip-point1 {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpuss1_crit: cpuss1-crit {
++					temperature = <100000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		cpu4-thermal {
++			thermal-sensors = <&tsens 5>;
++
++			cooling-maps {
++				map0 {
++					trip = <&cpu4_alert1>;
++					cooling-device = <&cpu4 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu5 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu6 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu7 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++			};
++
++			trips {
++				cpu4_alert0: trip-point0 {
++					temperature = <75000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				cpu4_alert1: trip-point1 {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpu4_crit: cpu-crit {
++					temperature = <100000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		cpu5-thermal {
++			thermal-sensors = <&tsens 6>;
++
++			cooling-maps {
++				map0 {
++					trip = <&cpu5_alert1>;
++					cooling-device = <&cpu4 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu5 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu6 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu7 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++			};
++
++			trips {
++				cpu5_alert0: trip-point0 {
++					temperature = <75000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpu5_alert1: trip-point1 {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				cpu5_crit: cpu-crit {
++					temperature = <100000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		cpu6-thermal {
++			thermal-sensors = <&tsens 7>;
++
++			cooling-maps {
++				map0 {
++					trip = <&cpu6_alert1>;
++					cooling-device = <&cpu4 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu5 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu6 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu7 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++			};
++
++			trips {
++				cpu6_alert0: trip-point0 {
++					temperature = <75000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpu6_alert1: trip-point1 {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				cpu6_crit: cpu-crit {
++					temperature = <100000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		cpu7-thermal {
++			thermal-sensors = <&tsens 8>;
++
++			cooling-maps {
++				map0 {
++					trip = <&cpu7_alert1>;
++					cooling-device = <&cpu4 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu5 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu6 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu7 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++			};
++
++			trips {
++				cpu7_alert0: trip-point0 {
++					temperature = <75000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpu7_alert1: trip-point1 {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				cpu7_crit: cpu-crit {
++					temperature = <100000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		cpuss0-thermal {
++			thermal-sensors = <&tsens 9>;
++
++			cooling-maps {
++				map0 {
++					trip = <&cpuss0_alert0>;
++					cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu1 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu2 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>,
++							 <&cpu3 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++			};
++
++			trips {
++				cpuss0_alert0: trip-point0 {
++					temperature = <75000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				cpuss0_alert1: trip-point1 {
++					temperature = <85000>;
++					hysteresis = <2000>;
++					type = "hot";
++				};
++
++				cpuss0_crit: cpuss0-crit {
++					temperature = <100000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++
++		gpu-thermal {
++			polling-delay-passive = <250>;
++
++			thermal-sensors = <&tsens 10>;
++
++			cooling-maps {
++				map0 {
++					trip = <&gpu_alert>;
++					cooling-device = <&gpu THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++			};
++
++			trips {
++				gpu_alert: trip-point0 {
++					temperature = <70000>;
++					hysteresis = <2000>;
++					type = "passive";
++				};
++
++				gpu_crit: gpu-crit {
++					temperature = <90000>;
++					hysteresis = <2000>;
++					type = "critical";
++				};
++			};
++		};
++	};
++
++	timer {
++		compatible = "arm,armv8-timer";
++		interrupts = <GIC_PPI 2 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
++			     <GIC_PPI 3 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
++			     <GIC_PPI 4 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
++			     <GIC_PPI 1 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>;
++	};
++};
++
+diff --git a/arch/arm/dts/gtowifi/pm8953.dtsi b/arch/arm/dts/gtowifi/pm8953.dtsi
+new file mode 100644
+index 0000000000..272fa5e0bf
+--- /dev/null
++++ b/arch/arm/dts/gtowifi/pm8953.dtsi
+@@ -0,0 +1,174 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/* Copyright (c) 2022, The Linux Foundation. All rights reserved. */
++
++#include <dt-bindings/iio/qcom,spmi-vadc.h>
++#include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/input/linux-event-codes.h>
++#include <dt-bindings/spmi/spmi.h>
++
++/ {
++	thermal-zones {
++		pm8953-thermal {
++			thermal-sensors = <&pm8953_temp>;
++
++			trips {
++				trip0 {
++					temperature = <105000>;
++					hysteresis = <0>;
++					type = "passive";
++				};
++
++				trip1 {
++					temperature = <125000>;
++					hysteresis = <0>;
++					type = "hot";
++				};
++
++				trip2 {
++					temperature = <145000>;
++					hysteresis = <0>;
++					type = "critical";
++				};
++			};
++		};
++	};
++};
++
++&spmi_bus {
++	pmic@0 {
++		compatible = "qcom,pm8953", "qcom,spmi-pmic";
++		reg = <0 SPMI_USID>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		pm8953_pon: pon@800 {
++			compatible = "qcom,pm8916-pon";
++			reg = <0x800>;
++			mode-bootloader = <0x2>;
++			mode-recovery = <0x1>;
++
++			pwrkey {
++				compatible = "qcom,pm8941-pwrkey";
++				interrupts = <0x00 0x08 0 IRQ_TYPE_EDGE_BOTH>;
++				debounce = <15625>;
++				bias-pull-up;
++				linux,code = <KEY_POWER>;
++			};
++
++			pm8953_resin: resin {
++				compatible = "qcom,pm8941-resin";
++				interrupts = <0x00 0x08 1 IRQ_TYPE_EDGE_BOTH>;
++				debounce = <15625>;
++				bias-pull-up;
++				status = "disabled";
++			};
++		};
++
++		pm8953_temp: temp-alarm@2400 {
++			compatible = "qcom,spmi-temp-alarm";
++			reg = <0x2400>;
++			interrupts = <0x0 0x24 0x0 IRQ_TYPE_EDGE_RISING>;
++			io-channels = <&pm8953_vadc VADC_DIE_TEMP>;
++			io-channel-names = "thermal";
++			#thermal-sensor-cells = <0>;
++		};
++
++		pm8953_vadc: adc@3100 {
++			compatible = "qcom,spmi-vadc";
++			reg = <0x3100>;
++			interrupts = <0x00 0x31 0x00 0x01>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			#io-channel-cells = <1>;
++
++			channel@8 {
++				reg = <VADC_DIE_TEMP>;
++			};
++			channel@9 {
++				reg = <VADC_REF_625MV>;
++			};
++			channel@a {
++				reg = <VADC_REF_1250MV>;
++			};
++			channel@c {
++				reg = <VADC_SPARE1>;
++			};
++			channel@e {
++				reg = <VADC_GND_REF>;
++			};
++			channel@f {
++				reg = <VADC_VDD_VADC>;
++			};
++		};
++
++		rtc@6000 {
++			compatible = "qcom,pm8941-rtc";
++			reg = <0x6000>, <0x6100>;
++			reg-names = "rtc", "alarm";
++			interrupts = <0x0 0x61 0x1 IRQ_TYPE_EDGE_RISING>;
++		};
++
++		pm8953_gpios: gpio@c000 {
++			compatible = "qcom,pm8953-gpio", "qcom,spmi-gpio";
++			reg = <0xc000>;
++			gpio-controller;
++			gpio-ranges = <&pm8953_gpios 0 0 8>;
++			#gpio-cells = <2>;
++			interrupt-controller;
++			#interrupt-cells = <2>;
++		};
++	};
++
++	pmic@1 {
++		compatible = "qcom,pm8953", "qcom,spmi-pmic";
++		reg = <1 SPMI_USID>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		pm8953_pwm: pwm {
++			compatible = "qcom,pm8953-pwm", "qcom,pm8916-pwm";
++
++			#pwm-cells = <2>;
++
++			status = "disabled";
++		};
++
++		wcd_codec: codec@f000 {
++			compatible = "qcom,pm8916-wcd-analog-codec";
++			reg = <0xf000>;
++			interrupt-parent = <&spmi_bus>;
++			interrupts = <0x1 0xf0 0x0 IRQ_TYPE_NONE>,
++				     <0x1 0xf0 0x1 IRQ_TYPE_NONE>,
++				     <0x1 0xf0 0x2 IRQ_TYPE_NONE>,
++				     <0x1 0xf0 0x3 IRQ_TYPE_NONE>,
++				     <0x1 0xf0 0x4 IRQ_TYPE_NONE>,
++				     <0x1 0xf0 0x5 IRQ_TYPE_NONE>,
++				     <0x1 0xf0 0x6 IRQ_TYPE_NONE>,
++				     <0x1 0xf0 0x7 IRQ_TYPE_NONE>,
++				     <0x1 0xf1 0x0 IRQ_TYPE_NONE>,
++				     <0x1 0xf1 0x1 IRQ_TYPE_NONE>,
++				     <0x1 0xf1 0x2 IRQ_TYPE_NONE>,
++				     <0x1 0xf1 0x3 IRQ_TYPE_NONE>,
++				     <0x1 0xf1 0x4 IRQ_TYPE_NONE>,
++				     <0x1 0xf1 0x5 IRQ_TYPE_NONE>;
++			interrupt-names = "cdc_spk_cnp_int",
++					  "cdc_spk_clip_int",
++					  "cdc_spk_ocp_int",
++					  "mbhc_ins_rem_det1",
++					  "mbhc_but_rel_det",
++					  "mbhc_but_press_det",
++					  "mbhc_ins_rem_det",
++					  "mbhc_switch_int",
++					  "cdc_ear_ocp_int",
++					  "cdc_hphr_ocp_int",
++					  "cdc_hphl_ocp_det",
++					  "cdc_ear_cnp_int",
++					  "cdc_hphr_cnp_int",
++					  "cdc_hphl_cnp_int";
++
++			#sound-dai-cells = <1>;
++
++			status = "disabled";
++		};
++	};
++};
+diff --git a/arch/arm/dts/gtowifi/pmi632.dtsi b/arch/arm/dts/gtowifi/pmi632.dtsi
+new file mode 100644
+index 0000000000..543e1e3432
+--- /dev/null
++++ b/arch/arm/dts/gtowifi/pmi632.dtsi
+@@ -0,0 +1,343 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * Copyright (C) 2023 Luca Weiss <luca@z3ntu.xyz>
++ */
++
++#include <dt-bindings/iio/qcom,spmi-vadc.h>
++#include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/leds/common.h>
++#include <dt-bindings/spmi/spmi.h>
++
++/ {
++	thermal-zones {
++		pmi632-thermal {
++			polling-delay-passive = <100>;
++
++			thermal-sensors = <&pmi632_temp>;
++
++			trips {
++				trip0 {
++					temperature = <95000>;
++					hysteresis = <0>;
++					type = "passive";
++				};
++
++				trip1 {
++					temperature = <115000>;
++					hysteresis = <0>;
++					type = "hot";
++				};
++
++				trip2 {
++					temperature = <125000>;
++					hysteresis = <0>;
++					type = "critical";
++				};
++			};
++		};
++	};
++};
++
++&spmi_bus {
++	pmic@2 {
++		compatible = "qcom,pmi632", "qcom,spmi-pmic";
++		reg = <0x2 SPMI_USID>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		pmi632_vbus: usb-vbus-regulator@1100 {
++			compatible = "qcom,pmi632-vbus-reg", "qcom,pm8150b-vbus-reg";
++			reg = <0x1100>;
++			status = "disabled";
++		};
++
++		pmi632_charger: charger@1000 {
++			compatible = "qcom,pmi632-charger";
++			reg = <0x1000>;
++
++			/*
++			 * The charger's interrupt sources, in the order the
++			 * downstream qpnp-smb5 device tree gives them. SMB5
++			 * renumbered the USB peripheral against SMB2 - vashdn
++			 * and revi-change are new, which pushes src-change to
++			 * 6 and icl-change to 7 - so the indices here are not
++			 * the pmi8998 ones they were first copied from.
++			 */
++			interrupts = <0x2 0x13 0x4 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x12 0x2 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x16 0x1 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x13 0x7 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x48 0x4 IRQ_TYPE_EDGE_RISING>,
++				     /* CHGR */
++				     <0x2 0x10 0x0 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x10 0x1 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x10 0x2 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x10 0x3 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x10 0x4 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x10 0x5 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x10 0x6 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x10 0x7 IRQ_TYPE_EDGE_RISING>,
++				     /* DCDC */
++				     <0x2 0x11 0x0 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x11 0x1 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x11 0x2 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x11 0x3 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x11 0x4 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x11 0x5 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x11 0x6 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x11 0x7 IRQ_TYPE_EDGE_BOTH>,
++				     /* BATIF */
++				     <0x2 0x12 0x0 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x12 0x3 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x12 0x4 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x12 0x5 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x12 0x6 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x12 0x7 IRQ_TYPE_EDGE_BOTH>,
++				     /* USB */
++				     <0x2 0x13 0x0 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x13 0x1 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x13 0x2 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x13 0x3 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x13 0x5 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x13 0x6 IRQ_TYPE_EDGE_RISING>,
++				     /* MISC */
++				     <0x2 0x16 0x0 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x16 0x2 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x16 0x3 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x16 0x4 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x16 0x5 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x16 0x6 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x16 0x7 IRQ_TYPE_EDGE_RISING>;
++			interrupt-names = "usb-plugin",
++					  "bat-ov",
++					  "wdog-bark",
++					  "usbin-icl-change",
++					  "good-ocv",
++					  "chgr-error",
++					  "chg-state-change",
++					  "step-chg-state-change",
++					  "step-chg-soc-update-fail",
++					  "step-chg-soc-update-req",
++					  "fg-fvcal-qualified",
++					  "vph-alarm",
++					  "vph-drop-prechg",
++					  "otg-fail",
++					  "otg-oc-disable-sw",
++					  "otg-oc-hiccup",
++					  "bsm-active",
++					  "high-duty-cycle",
++					  "input-current-limiting",
++					  "concurrent-mode-disable",
++					  "switcher-power-ok",
++					  "bat-temp",
++					  "bat-low",
++					  "bat-therm-or-id-missing",
++					  "bat-terminal-missing",
++					  "buck-oc",
++					  "vph-ov",
++					  "usbin-collapse",
++					  "usbin-vashdn",
++					  "usbin-uv",
++					  "usbin-ov",
++					  "usbin-revi-change",
++					  "usbin-src-change",
++					  "wdog-snarl",
++					  "aicl-fail",
++					  "aicl-done",
++					  "smb-en",
++					  "imp-trigger",
++					  "temp-change",
++					  "temp-change-smb";
++
++			io-channels = <&pmi632_adc ADC5_USB_IN_I>,
++				      <&pmi632_adc ADC5_USB_IN_V_16>,
++				      <&pmi632_adc ADC5_VBAT_SNS>,
++				      <&pmi632_adc ADC5_BAT_THERM_100K_PU>,
++				      <&pmi632_adc ADC5_BAT_ID_100K_PU>;
++			io-channel-names = "usbin_i", "usbin_v", "vbat",
++					   "bat_therm", "bat_id";
++
++			#cooling-cells = <2>;
++
++			status = "disabled";
++		};
++
++		/* The Type-C block in micro USB mode, for boards with that receptacle */
++		pmi632_uusb: extcon@1500 {
++			compatible = "qcom,pmi632-uusb-extcon";
++			reg = <0x1500>;
++			interrupts = <0x2 0x15 0x00 IRQ_TYPE_EDGE_RISING>;
++
++			status = "disabled";
++		};
++
++		pmi632_typec: typec@1500 {
++			compatible = "qcom,pmi632-typec";
++			reg = <0x1500>;
++			interrupts = <0x2 0x15 0x00 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x15 0x01 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x15 0x02 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x15 0x03 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x15 0x04 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x15 0x05 IRQ_TYPE_EDGE_RISING>,
++				     <0x2 0x15 0x06 IRQ_TYPE_EDGE_BOTH>,
++				     <0x2 0x15 0x07 IRQ_TYPE_EDGE_RISING>;
++			interrupt-names = "or-rid-detect-change",
++					  "vpd-detect",
++					  "cc-state-change",
++					  "vconn-oc",
++					  "vbus-change",
++					  "attach-detach",
++					  "legacy-cable-detect",
++					  "try-snk-src-detect";
++
++			status = "disabled";
++		};
++
++		pmi632_temp: temp-alarm@2400 {
++			compatible = "qcom,spmi-temp-alarm";
++			reg = <0x2400>;
++			interrupts = <0x2 0x24 0x0 IRQ_TYPE_EDGE_BOTH>;
++			#thermal-sensor-cells = <0>;
++		};
++
++		pmi632_adc: adc@3100 {
++			compatible = "qcom,spmi-adc5";
++			reg = <0x3100>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			#io-channel-cells = <1>;
++			interrupts = <0x2 0x31 0x0 IRQ_TYPE_EDGE_RISING>;
++
++			channel@0 {
++				reg = <ADC5_REF_GND>;
++				qcom,pre-scaling = <1 1>;
++				label = "ref_gnd";
++			};
++
++			channel@1 {
++				reg = <ADC5_1P25VREF>;
++				qcom,pre-scaling = <1 1>;
++				label = "vref_1p25";
++			};
++
++			channel@6 {
++				reg = <ADC5_DIE_TEMP>;
++				qcom,pre-scaling = <1 1>;
++				label = "die_temp";
++			};
++
++			channel@7 {
++				reg = <ADC5_USB_IN_I>;
++				qcom,pre-scaling = <1 1>;
++				label = "usb_in_i_uv";
++			};
++
++			channel@8 {
++				reg = <ADC5_USB_IN_V_16>;
++				qcom,pre-scaling = <1 16>;
++				label = "usb_in_v_div_16";
++			};
++
++			channel@9 {
++				reg = <ADC5_CHG_TEMP>;
++				qcom,pre-scaling = <1 1>;
++				label = "chg_temp";
++			};
++
++			channel@4a {
++				reg = <ADC5_BAT_THERM_100K_PU>;
++				qcom,hw-settle-time = <200>;
++				qcom,pre-scaling = <1 1>;
++				qcom,ratiometric;
++				label = "bat_therm";
++			};
++
++			channel@4b {
++				reg = <ADC5_BAT_ID_100K_PU>;
++				qcom,hw-settle-time = <200>;
++				qcom,pre-scaling = <1 1>;
++				qcom,ratiometric;
++				label = "bat_id";
++			};
++
++			channel@83 {
++				reg = <ADC5_VPH_PWR>;
++				qcom,pre-scaling = <1 3>;
++				label = "vph_pwr";
++			};
++
++			channel@84 {
++				reg = <ADC5_VBAT_SNS>;
++				qcom,pre-scaling = <1 3>;
++				label = "vbat_sns";
++			};
++		};
++
++		pmi632_adc_tm: adc-tm@3500 {
++			compatible = "qcom,spmi-adc-tm5";
++			reg = <0x3500>;
++			interrupts = <0x2 0x35 0x0 IRQ_TYPE_EDGE_RISING>;
++			#thermal-sensor-cells = <1>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		pmi632_pbs_client3: pbs@7400 {
++			compatible = "qcom,pmi632-pbs", "qcom,pbs";
++			reg = <0x7400>;
++		};
++
++		pmi632_sdam_7: nvram@b600 {
++			compatible = "qcom,spmi-sdam";
++			reg = <0xb600>;
++			#address-cells = <1>;
++			#size-cells = <1>;
++			ranges = <0 0xb600 0x100>;
++		};
++
++		pmi632_gpios: gpio@c000 {
++			compatible = "qcom,pmi632-gpio", "qcom,spmi-gpio";
++			reg = <0xc000>;
++			gpio-controller;
++			gpio-ranges = <&pmi632_gpios 0 0 8>;
++			#gpio-cells = <2>;
++			interrupt-controller;
++			#interrupt-cells = <2>;
++		};
++	};
++
++	pmic@3 {
++		compatible = "qcom,pmi632", "qcom,spmi-pmic";
++		reg = <0x3 SPMI_USID>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		pmi632_lpg: pwm {
++			compatible = "qcom,pmi632-lpg";
++
++			nvmem = <&pmi632_sdam_7>;
++			nvmem-names = "lpg_chan_sdam";
++			qcom,pbs = <&pmi632_pbs_client3>;
++
++			#address-cells = <1>;
++			#size-cells = <0>;
++			#pwm-cells = <2>;
++
++			status = "disabled";
++		};
++
++		pmi632_vib: vibrator@5700 {
++			compatible = "qcom,pmi632-vib";
++			reg = <0x5700>;
++			status = "disabled";
++		};
++
++		pmi632_flash: led-controller@d300 {
++			compatible = "qcom,pmi632-flash-led", "qcom,spmi-flash-led";
++			reg = <0xd300>;
++			status = "disabled";
++		};
++	};
++};
+diff --git a/arch/arm/dts/gtowifi/qcom-rpmpd.h b/arch/arm/dts/gtowifi/qcom-rpmpd.h
+new file mode 100644
+index 0000000000..b31399c402
+--- /dev/null
++++ b/arch/arm/dts/gtowifi/qcom-rpmpd.h
+@@ -0,0 +1,229 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++/* Copyright (c) 2018, The Linux Foundation. All rights reserved. */
++
++#ifndef _DT_BINDINGS_POWER_QCOM_RPMPD_H
++#define _DT_BINDINGS_POWER_QCOM_RPMPD_H
++
++#include <dt-bindings/power/qcom,rpmhpd.h>
++
++/* Generic RPM Power Domain Indexes */
++#define RPMPD_VDDCX		0
++#define RPMPD_VDDCX_AO		1
++/* VFC and VFL are mutually exclusive and can not be present on the same platform */
++#define RPMPD_VDDCX_VFC		2
++#define RPMPD_VDDCX_VFL		2
++#define RPMPD_VDDMX		3
++#define RPMPD_VDDMX_AO		4
++#define RPMPD_VDDMX_VFL		5
++#define RPMPD_SSCCX		6
++#define RPMPD_SSCCX_VFL		7
++#define RPMPD_SSCMX		8
++#define RPMPD_SSCMX_VFL		9
++
++/*
++ * Platform-specific power domain bindings. Don't add new entries here, use
++ * RPMPD_* above.
++ */
++
++/* MDM9607 Power Domains */
++#define MDM9607_VDDCX		RPMPD_VDDCX
++#define MDM9607_VDDCX_AO	RPMPD_VDDCX_AO
++#define MDM9607_VDDCX_VFL	RPMPD_VDDCX_VFL
++#define MDM9607_VDDMX		RPMPD_VDDMX
++#define MDM9607_VDDMX_AO	RPMPD_VDDMX_AO
++#define MDM9607_VDDMX_VFL	RPMPD_VDDMX_VFL
++
++/* MSM8226 Power Domain Indexes */
++#define MSM8226_VDDCX		RPMPD_VDDCX
++#define MSM8226_VDDCX_AO	RPMPD_VDDCX_AO
++#define MSM8226_VDDCX_VFC	RPMPD_VDDCX_VFC
++
++/* MSM8939 Power Domains */
++#define MSM8939_VDDMDCX		0
++#define MSM8939_VDDMDCX_AO	1
++#define MSM8939_VDDMDCX_VFC	2
++#define MSM8939_VDDCX		3
++#define MSM8939_VDDCX_AO	4
++#define MSM8939_VDDCX_VFC	5
++#define MSM8939_VDDMX		6
++#define MSM8939_VDDMX_AO	7
++
++/* MSM8916 Power Domain Indexes */
++#define MSM8916_VDDCX		RPMPD_VDDCX
++#define MSM8916_VDDCX_AO	RPMPD_VDDCX_AO
++#define MSM8916_VDDCX_VFC	RPMPD_VDDCX_VFC
++#define MSM8916_VDDMX		RPMPD_VDDMX
++#define MSM8916_VDDMX_AO	RPMPD_VDDMX_AO
++
++/* MSM8909 Power Domain Indexes */
++#define MSM8909_VDDCX		MSM8916_VDDCX
++#define MSM8909_VDDCX_AO	MSM8916_VDDCX_AO
++#define MSM8909_VDDCX_VFC	MSM8916_VDDCX_VFC
++#define MSM8909_VDDMX		MSM8916_VDDMX
++#define MSM8909_VDDMX_AO	MSM8916_VDDMX_AO
++
++/* MSM8917 Power Domain Indexes */
++#define MSM8917_VDDCX		RPMPD_VDDCX
++#define MSM8917_VDDCX_AO	RPMPD_VDDCX_AO
++#define MSM8917_VDDCX_VFL	RPMPD_VDDCX_VFL
++#define MSM8917_VDDMX		RPMPD_VDDMX
++#define MSM8917_VDDMX_AO	RPMPD_VDDMX_AO
++
++/* MSM8937 Power Domain Indexes */
++#define MSM8937_VDDCX		MSM8917_VDDCX
++#define MSM8937_VDDCX_AO	MSM8917_VDDCX_AO
++#define MSM8937_VDDCX_VFL	MSM8917_VDDCX_VFL
++#define MSM8937_VDDMX		MSM8917_VDDMX
++#define MSM8937_VDDMX_AO	MSM8917_VDDMX_AO
++
++/* QM215 Power Domain Indexes */
++#define QM215_VDDCX		MSM8917_VDDCX
++#define QM215_VDDCX_AO		MSM8917_VDDCX_AO
++#define QM215_VDDCX_VFL		MSM8917_VDDCX_VFL
++#define QM215_VDDMX		MSM8917_VDDMX
++#define QM215_VDDMX_AO		MSM8917_VDDMX_AO
++
++/* MSM8953 Power Domain Indexes */
++#define MSM8953_VDDCX		RPMPD_VDDCX
++#define MSM8953_VDDCX_AO	RPMPD_VDDCX_AO
++#define MSM8953_VDDCX_VFL	RPMPD_VDDCX_VFL
++#define MSM8953_VDDMX		RPMPD_VDDMX
++#define MSM8953_VDDMX_AO	RPMPD_VDDMX_AO
++
++/* MSM8974 Power Domain Indexes */
++#define MSM8974_VDDCX		0
++#define MSM8974_VDDCX_AO	1
++#define MSM8974_VDDCX_VFC	2
++#define MSM8974_VDDGFX		3
++#define MSM8974_VDDGFX_VFC	4
++
++/* MSM8976 Power Domain Indexes */
++#define MSM8976_VDDCX		RPMPD_VDDCX
++#define MSM8976_VDDCX_AO	RPMPD_VDDCX_AO
++#define MSM8976_VDDCX_VFL	RPMPD_VDDCX_VFL
++#define MSM8976_VDDMX		RPMPD_VDDMX
++#define MSM8976_VDDMX_AO	RPMPD_VDDMX_AO
++#define MSM8976_VDDMX_VFL	RPMPD_VDDMX_VFL
++
++/* MSM8994 Power Domain Indexes */
++#define MSM8994_VDDCX		0
++#define MSM8994_VDDCX_AO	1
++#define MSM8994_VDDCX_VFC	2
++#define MSM8994_VDDMX		3
++#define MSM8994_VDDMX_AO	4
++#define MSM8994_VDDGFX		5
++#define MSM8994_VDDGFX_VFC	6
++
++/* MSM8996 Power Domain Indexes */
++#define MSM8996_VDDCX		0
++#define MSM8996_VDDCX_AO	1
++#define MSM8996_VDDCX_VFC	2
++#define MSM8996_VDDMX		3
++#define MSM8996_VDDMX_AO	4
++#define MSM8996_VDDSSCX		5
++#define MSM8996_VDDSSCX_VFC	6
++
++/* MSM8998 Power Domain Indexes */
++#define MSM8998_VDDCX		RPMPD_VDDCX
++#define MSM8998_VDDCX_AO	RPMPD_VDDCX_AO
++#define MSM8998_VDDCX_VFL	RPMPD_VDDCX_VFL
++#define MSM8998_VDDMX		RPMPD_VDDMX
++#define MSM8998_VDDMX_AO	RPMPD_VDDMX_AO
++#define MSM8998_VDDMX_VFL	RPMPD_VDDMX_VFL
++#define MSM8998_SSCCX		RPMPD_SSCCX
++#define MSM8998_SSCCX_VFL	RPMPD_SSCCX_VFL
++#define MSM8998_SSCMX		RPMPD_SSCMX
++#define MSM8998_SSCMX_VFL	RPMPD_SSCMX_VFL
++
++/* QCM2290 Power Domains */
++#define QCM2290_VDDCX		0
++#define QCM2290_VDDCX_AO	1
++#define QCM2290_VDDCX_VFL	2
++#define QCM2290_VDDMX		3
++#define QCM2290_VDDMX_AO	4
++#define QCM2290_VDDMX_VFL	5
++#define QCM2290_VDD_LPI_CX	6
++#define QCM2290_VDD_LPI_MX	7
++
++/* QCS404 Power Domains */
++#define QCS404_VDDMX		0
++#define QCS404_VDDMX_AO		1
++#define QCS404_VDDMX_VFL	2
++#define QCS404_LPICX		3
++#define QCS404_LPICX_VFL	4
++#define QCS404_LPIMX		5
++#define QCS404_LPIMX_VFL	6
++
++/* SDM429W Power Domain Indexes */
++#define SDM429W_VDDMD		0
++#define SDM429W_VDDCX		1
++#define SDM429W_VDDCX_AO	2
++#define SDM429W_VDDCX_VFL	3
++#define SDM429W_VDDMX		4
++#define SDM429W_VDDMX_AO	5
++
++/* SDM439 Power Domain Indexes */
++#define SDM439_VDDMD		0
++#define SDM439_VDDCX		1
++#define SDM439_VDDCX_AO		2
++#define SDM439_VDDCX_VFL	3
++#define SDM439_VDDMX		4
++#define SDM439_VDDMX_AO		5
++
++/* SDM660 Power Domains */
++#define SDM660_VDDCX		RPMPD_VDDCX
++#define SDM660_VDDCX_AO		RPMPD_VDDCX_AO
++#define SDM660_VDDCX_VFL	RPMPD_VDDCX_VFL
++#define SDM660_VDDMX		RPMPD_VDDMX
++#define SDM660_VDDMX_AO		RPMPD_VDDMX_AO
++#define SDM660_VDDMX_VFL	RPMPD_VDDMX_VFL
++#define SDM660_SSCCX		RPMPD_SSCCX
++#define SDM660_SSCCX_VFL	RPMPD_SSCCX_VFL
++#define SDM660_SSCMX		RPMPD_SSCMX
++#define SDM660_SSCMX_VFL	RPMPD_SSCMX_VFL
++
++/* SM6115 Power Domains */
++#define SM6115_VDDCX		0
++#define SM6115_VDDCX_AO		1
++#define SM6115_VDDCX_VFL	2
++#define SM6115_VDDMX		3
++#define SM6115_VDDMX_AO		4
++#define SM6115_VDDMX_VFL	5
++#define SM6115_VDD_LPI_CX	6
++#define SM6115_VDD_LPI_MX	7
++
++/* SM6125 Power Domains */
++#define SM6125_VDDCX		RPMPD_VDDCX
++#define SM6125_VDDCX_AO		RPMPD_VDDCX_AO
++#define SM6125_VDDCX_VFL	RPMPD_VDDCX_VFL
++#define SM6125_VDDMX		RPMPD_VDDMX
++#define SM6125_VDDMX_AO		RPMPD_VDDMX_AO
++#define SM6125_VDDMX_VFL	RPMPD_VDDMX_VFL
++
++/* SM6375 Power Domain Indexes */
++#define SM6375_VDDCX		0
++#define SM6375_VDDCX_AO	1
++#define SM6375_VDDCX_VFL	2
++#define SM6375_VDDMX		3
++#define SM6375_VDDMX_AO	4
++#define SM6375_VDDMX_VFL	5
++#define SM6375_VDDGX		6
++#define SM6375_VDDGX_AO	7
++#define SM6375_VDD_LPI_CX	8
++#define SM6375_VDD_LPI_MX	9
++
++/* RPM SMD Power Domain performance levels */
++#define RPM_SMD_LEVEL_RETENTION       16
++#define RPM_SMD_LEVEL_RETENTION_PLUS  32
++#define RPM_SMD_LEVEL_MIN_SVS         48
++#define RPM_SMD_LEVEL_LOW_SVS         64
++#define RPM_SMD_LEVEL_SVS             128
++#define RPM_SMD_LEVEL_SVS_PLUS        192
++#define RPM_SMD_LEVEL_NOM             256
++#define RPM_SMD_LEVEL_NOM_PLUS        320
++#define RPM_SMD_LEVEL_TURBO           384
++#define RPM_SMD_LEVEL_TURBO_NO_CPR    416
++#define RPM_SMD_LEVEL_TURBO_HIGH      448
++#define RPM_SMD_LEVEL_BINNING         512
++
++#endif
+diff --git a/arch/arm/dts/gtowifi/sdm429.dtsi b/arch/arm/dts/gtowifi/sdm429.dtsi
+new file mode 100644
+index 0000000000..af69bc9662
+--- /dev/null
++++ b/arch/arm/dts/gtowifi/sdm429.dtsi
+@@ -0,0 +1,230 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * Copyright (c) 2025, Simon Sommer <misom@symlinks.dev>
++ */
++#include "sdm439.dtsi"
++
++/delete-node/ &pll_opp_table_c1;
++/delete-node/ &cpu_opp_table_c1;
++
++/ {
++	cpu_opp_table_c1: opp-table-c1 {
++		compatible = "operating-points-v2";
++		opp-shared;
++
++		opp-960000000 {
++			opp-hz = /bits/ 64 <960000000>;
++		};
++
++		opp-1305600000 {
++			opp-hz = /bits/ 64 <1305600000>;
++		};
++
++		opp-1497600000 {
++			opp-hz = /bits/ 64 <1497600000>;
++		};
++
++		opp-1708800000 {
++			opp-hz = /bits/ 64 <1708800000>;
++		};
++
++		opp-1804800000 {
++			opp-hz = /bits/ 64 <1804800000>;
++		};
++
++		opp-1958400000 {
++			opp-hz = /bits/ 64 <1958400000>;
++		};
++
++		opp-2016000000 {
++			opp-hz = /bits/ 64 <2016000000>;
++		};
++	};
++};
++
++&a53pll_c1 {
++	operating-points-v2 = <&pll_opp_table_c1>;
++	pll_opp_table_c1: opp-table {
++		compatible = "operating-points-v2";
++
++		opp-960000000 {
++			opp-hz = /bits/ 64 <960000000>;
++		};
++
++		opp-1305600000 {
++			opp-hz = /bits/ 64 <1305600000>;
++		};
++
++		opp-1497600000 {
++			opp-hz = /bits/ 64 <1497600000>;
++		};
++
++		opp-1708800000 {
++			opp-hz = /bits/ 64 <1708800000>;
++		};
++
++		opp-1804800000 {
++			opp-hz = /bits/ 64 <1804800000>;
++		};
++
++		opp-1958400000 {
++			opp-hz = /bits/ 64 <1958400000>;
++		};
++
++		opp-2016000000 {
++			opp-hz = /bits/ 64 <2016000000>;
++		};
++	};
++};
++
++&adreno_smmu {
++	/delete-node/ iommu-ctx@2000; // gfx3d_secure
++};
++
++&apcs0 {
++	status = "disabled";
++};
++
++&soc {
++	blsp2_i2c6: i2c@7af6000 {
++		compatible = "qcom,i2c-qup-v2.2.1";
++		reg = <0x07af6000 0x600>;
++		interrupts = <GIC_SPI 300 IRQ_TYPE_LEVEL_HIGH>;
++		clock-names = "core", "iface";
++		clocks = <&gcc GCC_BLSP2_QUP2_I2C_APPS_CLK>,
++			 <&gcc GCC_BLSP2_AHB_CLK>;
++		dmas = <&blsp2_dma 6>, <&blsp2_dma 7>;
++		dma-names = "tx", "rx";
++
++		pinctrl-names = "default", "sleep";
++		pinctrl-0 = <&blsp2_i2c6_default>;
++		pinctrl-1 = <&blsp2_i2c6_sleep>;
++
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		status = "disabled";
++	};
++
++	blsp2_uart1: serial@0x7aef000 {
++		compatible = "qcom,msm-uartdm-v1.4", "qcom,msm-uartdm";
++		reg = <0x7aef000 0x200>;
++		interrupts = <GIC_SPI 306 IRQ_TYPE_LEVEL_HIGH>;
++		clocks = <&gcc GCC_BLSP2_UART1_APPS_CLK>, <&gcc GCC_BLSP2_AHB_CLK>;
++		clock-names = "core", "iface";
++		dmas = <&blsp2_dma 0>, <&blsp2_dma 1>;
++		dma-names = "tx", "rx";
++
++		pinctrl-names = "default", "sleep";
++		pinctrl-0 = <&blsp2_uart1_default>;
++		pinctrl-1 = <&blsp2_uart1_sleep>;
++
++		status = "disabled";
++	};
++
++	blsp2_uart2: serial@7af0000 {
++		compatible = "qcom,msm-uartdm-v1.4", "qcom,msm-uartdm";
++		reg = <0x07af0000 0x200>;
++
++		interrupts = <GIC_SPI 307 IRQ_TYPE_LEVEL_HIGH>;
++
++		clocks = <&gcc GCC_BLSP2_UART2_APPS_CLK>, <&gcc GCC_BLSP2_AHB_CLK>;
++		clock-names = "core", "iface";
++
++		dmas = <&blsp2_dma 2>, <&blsp2_dma 3>;
++		dma-names = "tx", "rx";
++
++		pinctrl-names = "default", "sleep";
++		pinctrl-0 = <&blsp2_uart2_default>;
++		pinctrl-1 = <&blsp2_uart2_sleep>;
++
++		status = "disabled";
++	};
++};
++
++/*
++ * SDM429 parts are speed binned (vendor fuse bits: 0xa6004[23:22] and
++ * 0xa6008[10:9]): 650, 560, 510 or 320 MHz maximum. The fuse is split
++ * over two words, which a single nvmem cell cannot describe, so only
++ * describe what is valid for every bin. The vendor clock driver maps
++ * everything up to 320 MHz to the lowest VDDCX corner it uses (SVS).
++ */
++/delete-node/ &gpu_opp_table;
++
++&gpu {
++	gpu_opp_table: opp-table {
++		compatible = "operating-points-v2";
++
++		opp-19200000 {
++			opp-hz = /bits/ 64 <19200000>;
++			required-opps = <&rpmpd_opp_min_svs>;
++			opp-supported-hw = <0xff>;
++		};
++
++		opp-216000000 {
++			opp-hz = /bits/ 64 <216000000>;
++			required-opps = <&rpmpd_opp_svs>;
++			opp-supported-hw = <0xff>;
++		};
++
++		opp-266670000 {
++			opp-hz = /bits/ 64 <266670000>;
++			required-opps = <&rpmpd_opp_svs>;
++			opp-supported-hw = <0xff>;
++		};
++
++		opp-320000000 {
++			opp-hz = /bits/ 64 <320000000>;
++			required-opps = <&rpmpd_opp_svs>;
++			opp-supported-hw = <0xff>;
++		};
++	};
++};
++
++&thermal_zones {
++	/delete-node/ cpuss0-thermal;
++};
++
++&tlmm {
++	blsp2_i2c6_default: blsp2-i2c6-default-state {
++		pins = "gpio22", "gpio23";
++		function = "blsp_i2c6";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	blsp2_i2c6_sleep: blsp2-i2c6-sleep-state {
++		pins = "gpio22", "gpio23";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	blsp2_uart1_default: blsp2-uart1-default-state {
++		pins = "gpio16", "gpio17", "gpio18", "gpio19";
++		function = "blsp_uart5";
++		drive-strength = <4>;
++		bias-disable;
++	};
++
++	blsp2_uart1_sleep: blsp2-uart1-sleep-state {
++		pins = "gpio16", "gpio17", "gpio18", "gpio19";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	blsp2_uart2_default: blsp2-uart2-default-state {
++		pins = "gpio20", "gpio21", "gpio22", "gpio23";
++		function = "blsp_uart6";
++		drive-strength = <4>;
++		bias-disable;
++	};
++
++	blsp2_uart2_sleep: blsp2-uart2-sleep-state {
++		pins = "gpio20", "gpio21", "gpio22", "gpio23";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++};
+diff --git a/arch/arm/dts/gtowifi/sdm439.dtsi b/arch/arm/dts/gtowifi/sdm439.dtsi
+new file mode 100644
+index 0000000000..34d9055b7e
+--- /dev/null
++++ b/arch/arm/dts/gtowifi/sdm439.dtsi
+@@ -0,0 +1,234 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * Copyright (c) 2025, Barnabas Czeman <barnabas.czeman@mainlining.org>
++ */
++#include "msm8937.dtsi"
++
++/delete-node/ &cpu_opp_table_c0;
++/delete-node/ &cpu_opp_table_c1;
++/delete-node/ &pll_opp_table_c0;
++/delete-node/ &pll_opp_table_c1;
++/delete-node/ &adreno_smmu;
++
++/ {
++	cpu_opp_table_c0: opp-table-c0 {
++		compatible = "operating-points-v2";
++		opp-shared;
++
++		opp-768000000 {
++			opp-hz = /bits/ 64 <768000000>;
++		};
++
++		opp-998400000 {
++			opp-hz = /bits/ 64 <998400000>;
++		};
++
++		opp-1171200000 {
++			opp-hz = /bits/ 64 <1171200000>;
++		};
++
++		opp-1305600000 {
++			opp-hz = /bits/ 64 <1305600000>;
++		};
++
++		opp-1459200000 {
++			opp-hz = /bits/ 64 <1459200000>;
++		};
++	};
++
++	cpu_opp_table_c1: opp-table-c1 {
++		compatible = "operating-points-v2";
++		opp-shared;
++
++		opp-960000000 {
++			opp-hz = /bits/ 64 <960000000>;
++		};
++
++		opp-1305600000 {
++			opp-hz = /bits/ 64 <1305600000>;
++		};
++
++		opp-1497600000 {
++			opp-hz = /bits/ 64 <1497600000>;
++		};
++
++		opp-1708800000 {
++			opp-hz = /bits/ 64 <1708800000>;
++		};
++
++		opp-1958400000 {
++			opp-hz = /bits/ 64 <1958400000>;
++		};
++	};
++};
++
++&a53pll_c0 {
++	operating-points-v2 = <&pll_opp_table_c0>;
++
++	pll_opp_table_c0: opp-table {
++		compatible = "operating-points-v2";
++
++		opp-768000000 {
++			opp-hz = /bits/ 64 <768000000>;
++		};
++
++		opp-998400000 {
++			opp-hz = /bits/ 64 <998400000>;
++		};
++
++		opp-1171200000 {
++			opp-hz = /bits/ 64 <1171200000>;
++		};
++
++		opp-1305600000 {
++			opp-hz = /bits/ 64 <1305600000>;
++		};
++
++		opp-1459200000 {
++			opp-hz = /bits/ 64 <1459200000>;
++		};
++	};
++};
++
++&a53pll_c1 {
++	operating-points-v2 = <&pll_opp_table_c1>;
++
++	pll_opp_table_c1: opp-table {	
++		compatible = "operating-points-v2";
++
++		opp-960000000 {
++			opp-hz = /bits/ 64 <960000000>;
++		};
++
++		opp-1305600000 {
++			opp-hz = /bits/ 64 <1305600000>;
++		};
++
++		opp-1497600000 {
++			opp-hz = /bits/ 64 <1497600000>;
++		};
++
++		opp-1708800000 {
++			opp-hz = /bits/ 64 <1708800000>;
++		};
++
++		opp-1958400000 {
++			opp-hz = /bits/ 64 <1958400000>;
++		};
++	};
++};
++
++&adsp {
++	power-domains = <&rpmpd SDM439_VDDCX>;
++	power-domain-names = "cx";
++};
++
++&gpu {
++	iommus = <&adreno_smmu 0>;
++};
++
++/* The CSI-2 receivers are Synopsys D-PHY pairs, not the MSM8937 CSIPHY */
++&camss {
++	compatible = "qcom,sdm439-camss";
++};
++
++&gcc {
++	compatible = "qcom,gcc-sdm439";
++};
++
++&soc {	
++	adreno_smmu: iommu@1c48000 {
++		compatible = "qcom,msm8953-iommu", "qcom,msm-iommu-v2";
++		ranges = <0 0x01c48000 0x8000>;
++
++		clocks = <&gcc GCC_OXILI_AHB_CLK>,
++			 <&gcc GCC_BIMC_GFX_CLK>;
++		clock-names = "iface", "bus";
++
++		power-domains = <&gcc MSM8937_OXILI_CX_GDSC>;
++
++		qcom,iommu-secure-id = <18>;
++
++		#address-cells = <1>;
++		#iommu-cells = <1>;
++		#size-cells = <1>;
++
++		/* gfx3d_user */
++		iommu-ctx@0 {
++			compatible = "qcom,msm-iommu-v2-ns";
++			reg = <0x0000 0x1000>;
++			interrupts = <GIC_SPI 225 IRQ_TYPE_LEVEL_HIGH>;
++		};
++
++		/* gfx3d_secure */
++		iommu-ctx@2000 {
++			compatible = "qcom,msm-iommu-v2-sec";
++			reg = <0x2000 0x1000>;
++			interrupts = <GIC_SPI 233 IRQ_TYPE_LEVEL_HIGH>;
++		};
++	};
++};
++
++&mdss_dsi0 {
++	power-domains = <&rpmpd SDM439_VDDCX>;
++};
++
++&mdss_dsi1 {
++	power-domains = <&rpmpd SDM439_VDDCX>;
++};
++
++&mdss_dsi0_phy {
++	compatible = "qcom,dsi-phy-12nm";
++
++	reg = <0x01a94400 0x400>,
++	      <0x01a94400 0x400>,
++	      <0x0193e000 0x30>;
++
++	reg-names = "dsi_pll",
++		    "dsi_phy",
++		    "dsi_phy_regulator";
++};
++
++&mdss_dsi1_phy {
++	compatible = "qcom,dsi-phy-12nm";
++
++	reg = <0x1a96400 0x400>,
++	      <0x1a96400 0x400>,
++	      <0x0193e000 0x30>;
++
++	reg-names = "dsi_pll",
++		    "dsi_phy",
++		    "dsi_phy_regulator";
++};
++
++&modem {
++	compatible = "qcom,sdm439-mss-pil";
++	power-domains = <&rpmpd SDM439_VDDCX>,
++			<&rpmpd SDM439_VDDMX_AO>,
++			<&rpmpd SDM439_VDDMD>;
++	power-domain-names = "cx", "mx", "mss";
++
++};
++
++&rpmcc {
++	compatible = "qcom,rpmcc-sdm429", "qcom,rpmcc";
++};
++
++&rpmpd {
++	compatible = "qcom,sdm439-rpmpd";
++};
++
++&sdhc_1 {
++	power-domains = <&rpmpd SDM439_VDDCX>;
++};
++
++&sdhc_2 {
++	power-domains = <&rpmpd SDM439_VDDCX>;
++};
++
++&wcnss {
++	power-domains = <&rpmpd SDM439_VDDCX>,
++			<&rpmpd SDM439_VDDMX>;
++	power-domain-names = "cx",
++			     "mx";
++};
+diff --git a/arch/arm/dts/sdm429-samsung-gtowifi-u-boot.dtsi b/arch/arm/dts/sdm429-samsung-gtowifi-u-boot.dtsi
+new file mode 100644
+index 0000000000..a5e605c9f8
+--- /dev/null
++++ b/arch/arm/dts/sdm429-samsung-gtowifi-u-boot.dtsi
+@@ -0,0 +1,39 @@
++// SPDX-License-Identifier: GPL-2.0
++
++#include <dt-bindings/arm/qcom,ids.h>
++
++/ {
++	binman {
++		filename = "u-boot-gtowifi-android.img";
++
++		android-boot {
++			header-version = <0>;
++			page-size = <2048>;
++			base = <0x80000000>;
++			append-seandroid-enforce;
++
++			kernel {
++				u-boot {
++					no-expanded;
++				};
++			};
++
++			ramdisk {
++				fill {
++					size = <1>;
++				};
++			};
++
++			vendor-dt {
++				qcdt {
++					dtb-0 {
++						qcom,msm-id = <QCOM_ID_SDM429 0>;
++						qcom,board-id = <QCOM_BOARD_ID_MTP 0>;
++
++						u-boot-dtb {};
++					};
++				};
++			};
++		};
++	};
++};
+diff --git a/arch/arm/dts/sdm429-samsung-gtowifi.dts b/arch/arm/dts/sdm429-samsung-gtowifi.dts
+new file mode 100644
+index 0000000000..ae2605fb7c
+--- /dev/null
++++ b/arch/arm/dts/sdm429-samsung-gtowifi.dts
+@@ -0,0 +1,998 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * Samsung Galaxy Tab A 8.0 (2019) Wi-Fi (SM-T290, gtowifi) device tree source
++ *
++ * Hardware description derived from the vendor tree
++ * (sdm429-mtp-P81081 overlay on top of sdm429.dts, msm-4.9).
++ */
++
++/dts-v1/;
++#include <dt-bindings/arm/qcom,ids.h>
++#include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
++#include "gtowifi/qcom-rpmpd.h"
++#include "gtowifi/sdm429.dtsi"
++#include "gtowifi/pm8953.dtsi"
++#include "gtowifi/pmi632.dtsi"
++#include "gtowifi/msm8937-qdsp6.dtsi"
++
++/*
++ * SDM429 has the four cores at 0x100..0x103 only. The nodes of the other
++ * cluster describe cores that do not exist here: they fail to boot (-22) but
++ * stay "present", and because they have no idle states, cpuidle-psci (which
++ * wants idle states on every present CPU) does not register for any CPU.
++ * This belongs in sdm429.dtsi; kept here until the other SDM429 boards have
++ * been tested with it.
++ */
++/delete-node/ &cpu0;
++/delete-node/ &cpu1;
++/delete-node/ &cpu2;
++/delete-node/ &cpu3;
++
++/ {
++	model = "Samsung Galaxy Tab A 8.0 (2019)";
++	compatible = "samsung,gtowifi", "qcom,sdm429";
++	chassis-type = "tablet";
++
++	qcom,msm-id = <QCOM_ID_SDM429 0>;
++	qcom,board-id = <QCOM_BOARD_ID_MTP 0>;
++
++	cpus {
++		cpu-map {
++			/delete-node/ cluster0;
++			/delete-node/ cluster1;
++
++			cluster0 {
++				core0 {
++					cpu = <&cpu4>;
++				};
++
++				core1 {
++					cpu = <&cpu5>;
++				};
++
++				core2 {
++					cpu = <&cpu6>;
++				};
++
++				core3 {
++					cpu = <&cpu7>;
++				};
++			};
++		};
++	};
++
++	chosen {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		stdout-path = "framebuffer0";
++
++		framebuffer0: framebuffer@90001000 {
++			compatible = "simple-framebuffer";
++			reg = <0x0 0x90001000 0x0 (1280 * 800 * 3)>;
++			width = <800>;
++			height = <1280>;
++			stride = <(800 * 3)>;
++			format = "r8g8b8";
++
++			clocks = <&gcc GCC_MDSS_AHB_CLK>,
++				 <&gcc GCC_MDSS_AXI_CLK>,
++				 <&gcc GCC_MDSS_VSYNC_CLK>,
++				 <&gcc GCC_MDSS_MDP_CLK>,
++				 <&gcc GCC_MDSS_BYTE0_CLK>,
++				 <&gcc GCC_MDSS_PCLK0_CLK>,
++				 <&gcc GCC_MDSS_ESC0_CLK>;
++			power-domains = <&gcc MDSS_GDSC>;
++		};
++	};
++
++	/*
++	 * Vendor: bl_ctrl_pwm on the PM8953 PWM, 50 us period (20 kHz), out on
++	 * PM8953 GPIO8, enable on PM8953 GPIO4. The boot loader leaves the PWM
++	 * at 286 of 511.
++	 */
++	backlight: backlight {
++		compatible = "pwm-backlight";
++		pwms = <&pm8953_pwm 0 50000>;
++		enable-gpios = <&pm8953_gpios 4 GPIO_ACTIVE_HIGH>;
++
++		brightness-levels = <0 255>;
++		num-interpolated-steps = <255>;
++		default-brightness-level = <143>;
++
++		pinctrl-0 = <&backlight_pwm_default>, <&backlight_en_default>;
++		pinctrl-names = "default";
++	};
++
++	/*
++	 * Wingtech p81081 pack, 4980 mAh, 4.4 V. The vendor device tree carries
++	 * three profiles (Scud 30 kOhm, Sunwoda 68 kOhm, Jiade 100 kOhm ID
++	 * resistor) whose charge limits and 25 degC OCV tables are identical, so
++	 * one node describes all of them and no id-resistor-ohms check is made
++	 * (this unit: 31 kOhm, the Scud pack).
++	 *
++	 * The JEITA thresholds (on the charger node) are raw BAT_THERM codes. The vendor
++	 * profile only gives the hard pair (0x58ce 0x1815 = 0 and 55 degC); a
++	 * 100 kOhm / beta 4250 thermistor on the 100 kOhm pull-up with a full
++	 * scale of 28880 reproduces both within 0.1 percent, the other codes
++	 * come from that model. The vendor kernel charges at 0.5 A below
++	 * 10 degC and, in software, at 0.8 A to only 4.1 V between 45 and
++	 * 55 degC. The charger driver cannot lower the float voltage in the
++	 * warm zone, so charging stops at 45 degC instead and the 0.8 A zone
++	 * starts at 40 degC.
++	 */
++	battery: battery {
++		compatible = "simple-battery";
++		device-chemistry = "lithium-ion-polymer";
++		voltage-min-design-microvolt = <3400000>;
++		voltage-max-design-microvolt = <4400000>;
++		charge-full-design-microamp-hours = <4980000>;
++		constant-charge-current-max-microamp = <1500000>;
++		constant-charge-voltage-max-microvolt = <4400000>;
++		/* vendor qcom,chg-term-current-ma = -150 */
++		charge-term-current-microamp = <150000>;
++
++		/* qcom,pc-temp-v1-lut of the vendor QG profile, 25 degC column */
++		ocv-capacity-celsius = <25>;
++		ocv-capacity-table-0 =
++			<4380500 100>, <4358400 98>, <4334400 96>, <4309700 94>,
++			<4285300 92>, <4261400 90>, <4237900 88>, <4214700 86>,
++			<4191900 84>, <4169300 82>, <4146900 80>, <4125300 78>,
++			<4105300 76>, <4086100 74>, <4065400 72>, <4043300 70>,
++			<4022800 68>, <4005100 66>, <3988800 64>, <3973600 62>,
++			<3959800 60>, <3942500 58>, <3915800 56>, <3890300 54>,
++			<3875900 52>, <3865500 50>, <3857000 48>, <3849900 46>,
++			<3843300 44>, <3836300 42>, <3829700 40>, <3823700 38>,
++			<3818400 36>, <3813500 34>, <3809300 32>, <3805400 30>,
++			<3801300 28>, <3797400 26>, <3792100 24>, <3783200 22>,
++			<3772100 20>, <3760600 18>, <3747700 16>, <3731800 14>,
++			<3717200 12>, <3708100 10>, <3706000 9>, <3704000 8>,
++			<3702300 7>, <3697700 6>, <3673000 5>, <3629900 4>,
++			<3572900 3>, <3495000 2>, <3374300 1>, <3000000 0>;
++	};
++
++	/*
++	 * The codec HPH outputs feed both the two speaker amplifiers and the
++	 * headphone jack. The vendor kernel opens the way to the jack with a
++	 * "headset amp" mixer control that drives two GPIOs high together
++	 * (qcom,hph-en-gpio = TLMM 41, qcom,hph-in-gpio = TLMM 48) and low
++	 * again when the headphones path is closed. The part behind them is
++	 * not known, so they are described as two enables in series.
++	 */
++	headphones_amp: audio-amplifier-headphones {
++		compatible = "simple-audio-amplifier";
++		enable-gpios = <&tlmm 41 GPIO_ACTIVE_HIGH>;
++		sound-name-prefix = "Headphones Amp";
++
++		pinctrl-0 = <&headphones_amp_default>;
++		pinctrl-names = "default";
++	};
++
++	headphones_switch: audio-switch-headphones {
++		compatible = "simple-audio-amplifier";
++		enable-gpios = <&tlmm 48 GPIO_ACTIVE_HIGH>;
++		sound-name-prefix = "Headphones Switch";
++
++		pinctrl-0 = <&headphones_switch_default>;
++		pinctrl-names = "default";
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		pinctrl-0 = <&keys_default>;
++		pinctrl-names = "default";
++
++		key-volup {
++			label = "Volume Up";
++			gpios = <&tlmm 91 GPIO_ACTIVE_LOW>;
++			debounce-interval = <15>;
++			linux,code = <KEY_VOLUMEUP>;
++		};
++	};
++
++	reserved-memory {
++		/*
++		 * The vendor kernel keeps ramoops at the address msm8937.dtsi
++		 * uses for the modem's remote file system buffer, and allocates
++		 * that buffer dynamically. Do the same. The modem is needed on
++		 * this Wi-Fi only tablet too: it runs the GNSS engine.
++		 */
++		/delete-node/ rmtfs@92100000;
++
++		rmtfs {
++			compatible = "qcom,rmtfs-mem";
++			size = <0x0 0x180000>;
++			alignment = <0x0 0x100000>;
++			alloc-ranges = <0x0 0x86800000 0x0 0x8000000>;
++			no-map;
++
++			qcom,client-id = <1>;
++		};
++
++		/* Samsung sec_debug, written by the bootloader */
++		sec-debug@85000000 {
++			reg = <0x0 0x85000000 0x0 0x800000>;
++			no-map;
++		};
++
++		/* Vendor cont_splash region */
++		framebuffer_mem: framebuffer@90000000 {
++			reg = <0x0 0x90000000 0x0 0x1400000>;
++			no-map;
++		};
++
++		/* Same layout as the vendor kernel, so logs survive into it */
++		ramoops@92100000 {
++			compatible = "ramoops";
++			reg = <0x0 0x92100000 0x0 0x100000>;
++			record-size = <0x40000>;
++			console-size = <0x40000>;
++			ftrace-size = <0x40000>;
++			pmsg-size = <0x40000>;
++		};
++
++		/* Samsung ss_plog */
++		ss-plog@92200000 {
++			reg = <0x0 0x92200000 0x0 0x400000>;
++			no-map;
++		};
++	};
++
++	vph_pwr: vph-pwr-regulator {
++		compatible = "regulator-fixed";
++		regulator-name = "vph_pwr";
++		regulator-min-microvolt = <3700000>;
++		regulator-max-microvolt = <3700000>;
++		regulator-always-on;
++		regulator-boot-on;
++	};
++};
++
++&adsp {
++	status = "okay";
++};
++
++/* 0x1100000 by default, the size of the vendor adsp_fw_mem region */
++&adsp_mem {
++	status = "okay";
++};
++
++&apr {
++	status = "okay";
++};
++
++&blsp1_i2c3 {
++	status = "okay";
++
++	touchscreen@38 {
++		compatible = "focaltech,ft8201";
++		reg = <0x38>;
++		interrupts-extended = <&tlmm 65 IRQ_TYPE_EDGE_FALLING>;
++
++		pinctrl-0 = <&ts_int_default &ts_reset_default>;
++		pinctrl-names = "default";
++
++		vcc-supply = <&pm8953_l10>;
++		iovcc-supply = <&pm8953_l5>;
++		reset-gpios = <&tlmm 64 GPIO_ACTIVE_LOW>;
++
++		touchscreen-size-x = <800>;
++		touchscreen-size-y = <1280>;
++	};
++};
++
++/* Vendor i2c_8, which it runs at 400 kHz */
++&blsp2_i2c4 {
++	status = "okay";
++
++	/*
++	 * The reset lines have to be high for the amplifiers to work and to
++	 * answer on I2C. The vendor driver drives them as raw values and
++	 * ignores the flag in its device tree.
++	 */
++	speaker_amp_left: audio-amplifier@58 {
++		compatible = "awinic,aw87319";
++		reg = <0x58>;
++		reset-gpios = <&tlmm 39 GPIO_ACTIVE_LOW>;
++		sound-name-prefix = "Speaker Amp Left";
++
++		pinctrl-0 = <&speaker_amp_left_default>;
++		pinctrl-names = "default";
++	};
++
++	speaker_amp_right: audio-amplifier@59 {
++		compatible = "awinic,aw87319";
++		reg = <0x59>;
++		reset-gpios = <&tlmm 40 GPIO_ACTIVE_LOW>;
++		sound-name-prefix = "Speaker Amp Right";
++
++		pinctrl-0 = <&speaker_amp_right_default>;
++		pinctrl-names = "default";
++	};
++};
++
++&camss {
++	vdda-supply = <&pm8953_l23>;
++
++	status = "okay";
++
++	ports {
++		port@0 {
++			reg = <0>;
++
++			csiphy0_ep: endpoint {
++				clock-lanes = <4>;
++				data-lanes = <0 1 2 3>;
++				remote-endpoint = <&rear_cam_ep>;
++			};
++		};
++
++		port@1 {
++			reg = <1>;
++
++			csiphy1_ep: endpoint {
++				clock-lanes = <4>;
++				data-lanes = <0>;
++				remote-endpoint = <&front_cam_ep>;
++			};
++		};
++	};
++};
++
++/*
++ * The vendor kernel has a third low power level above the cluster: "system
++ * power collapse" (mode 3 in bits [11:8] of the PSCI parameter, affinity
++ * level 2), the one with the RPM handshake in which the RPM can drop the
++ * application processor's votes and shut the XO down. Without it the SoC
++ * never sleeps deeper than the cluster power collapse. Entry and exit
++ * latency are the vendor's time-overhead and latency-us for that level.
++ */
++&cluster_pd {
++	power-domains = <&system_pd>;
++};
++
++&{/cpus/domain-idle-states} {
++	system_sleep_0: system-power-collapse {
++		compatible = "domain-idle-state";
++		arm,psci-suspend-param = <0x42000353>;
++		entry-latency-us = <1500>;
++		exit-latency-us = <10800>;
++		min-residency-us = <30000>;
++	};
++};
++
++&{/psci} {
++	system_pd: power-domain-system {
++		#power-domain-cells = <0>;
++		power-domains = <&mpm>;
++		domain-idle-states = <&system_sleep_0>;
++	};
++};
++
++&cci {
++	status = "okay";
++};
++
++&cci_i2c0 {
++	/* Rear camera module; its GT9772 voice coil driver sits at 0x0c */
++	rear_lens: lens@c {
++		compatible = "giantec,gt9772";
++		reg = <0x0c>;
++
++		/* Vendor cam_vaf */
++		vdd-supply = <&pm8953_l17>;
++	};
++
++	camera-sensor@37 {
++		compatible = "galaxycore,gc8034";
++		reg = <0x37>;
++
++		lens-focus = <&rear_lens>;
++
++		clocks = <&gcc GCC_CAMSS_MCLK0_CLK>;
++		assigned-clocks = <&gcc GCC_CAMSS_MCLK0_CLK>;
++		assigned-clock-rates = <24000000>;
++
++		reset-gpios = <&tlmm 36 GPIO_ACTIVE_LOW>;
++		powerdown-gpios = <&tlmm 20 GPIO_ACTIVE_LOW>;
++
++		avdd-supply = <&pm8953_l22>;
++		dovdd-supply = <&pm8953_l6>;
++		dvdd-supply = <&pm8953_l3>;
++		vaf-supply = <&pm8953_l17>;
++
++		pinctrl-0 = <&cam_rear_default>, <&camss_mclk0_default>;
++		pinctrl-names = "default";
++
++		orientation = <1>;
++		/* Vendor mount angle 90 is clockwise, this property is counter-clockwise */
++		rotation = <270>;
++
++		port {
++			rear_cam_ep: endpoint {
++				data-lanes = <1 2 3 4>;
++				link-frequencies = /bits/ 64 <336000000 168000000>;
++				remote-endpoint = <&csiphy0_ep>;
++			};
++		};
++	};
++};
++
++&cci_i2c1 {
++	camera-sensor@17 {
++		compatible = "galaxycore,gc2375h";
++		reg = <0x17>;
++
++		/* The vendor software runs this sensor from 19.2 MHz */
++		clocks = <&gcc GCC_CAMSS_MCLK1_CLK>;
++		assigned-clocks = <&gcc GCC_CAMSS_MCLK1_CLK>;
++		assigned-clock-rates = <19200000>;
++
++		reset-gpios = <&tlmm 38 GPIO_ACTIVE_LOW>;
++		powerdown-gpios = <&tlmm 128 GPIO_ACTIVE_HIGH>;
++
++		avdd-supply = <&pm8953_l22>;
++		dovdd-supply = <&pm8953_l6>;
++
++		pinctrl-0 = <&cam_front_default>, <&camss_mclk1_default>;
++		pinctrl-names = "default";
++
++		orientation = <0>;
++		/* Vendor mount angle 270, clockwise */
++		rotation = <90>;
++
++		port {
++			front_cam_ep: endpoint {
++				data-lanes = <1>;
++				link-frequencies = /bits/ 64 <300000000>;
++				remote-endpoint = <&csiphy1_ep>;
++			};
++		};
++	};
++};
++
++&gps_mem {
++	status = "okay";
++};
++
++&gpu {
++	status = "okay";
++};
++
++&lpass_codec {
++	status = "okay";
++};
++
++&mba_mem {
++	status = "okay";
++};
++
++&mdss {
++	status = "okay";
++};
++
++&mdss_dsi0 {
++	/*
++	 * Vendor tree (sdm439-pm8953.dtsi, confirmed in the live DT of this
++	 * tablet): the DSI "vdda" rail of the 12nm parts is L23 at 0.8 V, not
++	 * the 1.2 V L2 of the 28nm MSM8937. L6 is the 1.8 V supply of the
++	 * vendor DSI ctrl node, which is also the only PMIC supply of the
++	 * panel (its I/O voltage).
++	 */
++	vdda-supply = <&pm8953_l23>;
++	vddio-supply = <&pm8953_l6>;
++
++	status = "okay";
++
++	panel@0 {
++		compatible = "samsung,gtowifi-ili9881c-ld";
++		reg = <0>;
++
++		/*
++		 * The panel bias (vendor "lab"/"ibb", 5.5 V from the PMI632
++		 * LCDB block) has no driver here and is left as the bootloader
++		 * set it up.
++		 */
++		backlight = <&backlight>;
++		reset-gpios = <&tlmm 60 GPIO_ACTIVE_LOW>;
++
++		pinctrl-0 = <&panel_default>;
++		pinctrl-names = "default";
++
++		port {
++			panel_in: endpoint {
++				remote-endpoint = <&mdss_dsi0_out>;
++			};
++		};
++	};
++};
++
++&mdss_dsi0_out {
++	data-lanes = <0 1 2 3>;
++	remote-endpoint = <&panel_in>;
++};
++
++&mdss_dsi0_phy {
++	/* 1.8 V "vddio" of the vendor qcom,phy-supply-entries */
++	vddio-supply = <&pm8953_l5>;
++
++	status = "okay";
++};
++
++&memshare {
++	status = "okay";
++};
++
++/* No cellular radio on this model, but the GNSS engine runs on the modem DSP */
++&modem {
++	pll-supply = <&pm8953_l7>;
++
++	status = "okay";
++};
++
++/* Vendor modem_region: same address and size */
++&mpss_mem {
++	reg = <0x0 0x86800000 0x0 0x5500000>;
++
++	status = "okay";
++};
++
++&pm8953_gpios {
++	/* GPIO3 and GPIO6 are disallowed by the vendor tree */
++	gpio-reserved-ranges = <2 1>, <5 1>;
++
++	backlight_en_default: backlight-en-default-state {
++		pins = "gpio4";
++		function = PMIC_GPIO_FUNC_NORMAL;
++		power-source = <0>;
++		bias-disable;
++		output-high;
++	};
++
++	/* No vendor pinctrl entry: read from the registers the boot loader left */
++	backlight_pwm_default: backlight-pwm-default-state {
++		pins = "gpio8";
++		function = PMIC_GPIO_FUNC_DTEST2;
++		power-source = <0>;
++		bias-disable;
++		output-low;
++	};
++};
++
++&pm8953_pwm {
++	status = "okay";
++};
++
++&pm8953_resin {
++	linux,code = <KEY_VOLUMEDOWN>;
++
++	status = "okay";
++};
++
++&pmi632_charger {
++	monitored-battery = <&battery>;
++
++	qcom,connector-internal-pull-kohm = <100>;
++	qcom,auto-recharge-microvolt = <4300000>;
++	qcom,jeita-hard-thresholds = <0x58ce 0x20b3>;
++	qcom,jeita-soft-thresholds = <0x4cbf 0x25dd>;
++	qcom,jeita-soft-fcc-microamp = <500000 800000>;
++
++	/* The vendor table starts above its own 1.5 A limit, begin there */
++	qcom,thermal-mitigation = <1500000 1000000 500000>;
++
++	status = "okay";
++};
++
++&pmi632_uusb {
++	status = "okay";
++};
++
++/* Boost converter for VBUS in host mode; vendor qcom,otg-cl-ua = 1 A */
++&pmi632_vbus {
++	regulator-min-microamp = <500000>;
++	regulator-max-microamp = <1000000>;
++
++	status = "okay";
++};
++
++&pmi632_vib {
++	status = "okay";
++};
++
++&rpm_requests {
++	regulators {
++		compatible = "qcom,rpm-pm8953-regulators";
++
++		vdd_s1-supply = <&vph_pwr>;
++		vdd_s2-supply = <&vph_pwr>;
++		vdd_s3-supply = <&vph_pwr>;
++		vdd_s4-supply = <&vph_pwr>;
++		vdd_s5-supply = <&vph_pwr>;
++		vdd_s6-supply = <&vph_pwr>;
++		vdd_s7-supply = <&vph_pwr>;
++		vdd_l1-supply = <&pm8953_s3>;
++		vdd_l2_l3-supply = <&pm8953_s3>;
++		vdd_l4_l5_l6_l7_l16_l19-supply = <&pm8953_s4>;
++		vdd_l8_l11_l12_l13_l14_l15-supply = <&vph_pwr>;
++		vdd_l9_l10_l17_l18_l22-supply = <&vph_pwr>;
++		vdd_l23-supply = <&pm8953_s3>;
++
++		pm8953_s3: s3 {
++			regulator-min-microvolt = <856000>;
++			regulator-max-microvolt = <1280000>;
++			regulator-system-load = <100000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_s4: s4 {
++			regulator-min-microvolt = <1900000>;
++			regulator-max-microvolt = <2040000>;
++			regulator-system-load = <100000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_s5: s5 {
++			regulator-min-microvolt = <490000>;
++			regulator-max-microvolt = <980000>;
++			regulator-always-on;
++			regulator-boot-on;
++		};
++
++		pm8953_l1: l1 {
++			regulator-min-microvolt = <968000>;
++			regulator-max-microvolt = <1152000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l2: l2 {
++			regulator-min-microvolt = <1200000>;
++			regulator-max-microvolt = <1200000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l3: l3 {
++			regulator-min-microvolt = <1250000>;
++			regulator-max-microvolt = <1250000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l4: l4 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++			regulator-always-on;
++		};
++
++		pm8953_l5: l5 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++			regulator-always-on;
++		};
++
++		pm8953_l6: l6 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++			regulator-always-on;
++		};
++
++		pm8953_l7: l7 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l8: l8 {
++			regulator-min-microvolt = <2900000>;
++			regulator-max-microvolt = <2900000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l9: l9 {
++			regulator-min-microvolt = <3000000>;
++			regulator-max-microvolt = <3300000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		/* Touchscreen VDD, kept on by the vendor kernel */
++		pm8953_l10: l10 {
++			regulator-min-microvolt = <3300000>;
++			regulator-max-microvolt = <3300000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++			regulator-always-on;
++		};
++
++		/*
++		 * SD card supply: the vendor kernel runs it at a fixed 2.95 V.
++		 * A wider range makes the MMC core ask L12 (I/O, capped at
++		 * 3.1 V by the vendor) for 3.3 V.
++		 */
++		pm8953_l11: l11 {
++			regulator-min-microvolt = <2950000>;
++			regulator-max-microvolt = <2950000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l12: l12 {
++			regulator-min-microvolt = <1648000>;
++			regulator-max-microvolt = <3100000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l13: l13 {
++			regulator-min-microvolt = <3050000>;
++			regulator-max-microvolt = <3100000>;
++			regulator-system-load = <5000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l14: l14 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <3052000>;
++			regulator-system-load = <5000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l15: l15 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <3052000>;
++			regulator-system-load = <5000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l16: l16 {
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++			regulator-system-load = <5000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l17: l17 {
++			regulator-min-microvolt = <2800000>;
++			regulator-max-microvolt = <2900000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l19: l19 {
++			regulator-min-microvolt = <1224000>;
++			regulator-max-microvolt = <1356000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		/* Vendor asks for 2.92 V, which is between two 12.5 mV steps */
++		pm8953_l22: l22 {
++			regulator-min-microvolt = <2912500>;
++			regulator-max-microvolt = <2925000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++
++		pm8953_l23: l23 {
++			regulator-min-microvolt = <800000>;
++			regulator-max-microvolt = <1000000>;
++			regulator-system-load = <10000>;
++			regulator-allow-set-load;
++		};
++	};
++};
++
++&sdhc_1 {
++	vmmc-supply = <&pm8953_l8>;
++	vqmmc-supply = <&pm8953_l5>;
++
++	status = "okay";
++};
++
++&sdhc_2 {
++	pinctrl-0 = <&sdc2_default &sdc2_cd_default>;
++	pinctrl-1 = <&sdc2_sleep &sdc2_cd_default>;
++	pinctrl-names = "default", "sleep";
++
++	vmmc-supply = <&pm8953_l11>;
++	vqmmc-supply = <&pm8953_l12>;
++	cd-gpios = <&tlmm 67 GPIO_ACTIVE_HIGH>;
++
++	status = "okay";
++};
++
++&sleep_clk {
++	clock-frequency = <32768>;
++};
++
++&sound {
++	model = "samsung-gtowifi";
++
++	aux-devs = <&speaker_amp_left>, <&speaker_amp_right>,
++		   <&headphones_amp>, <&headphones_switch>;
++	widgets = "Speaker", "Speaker",
++		  "Headphone", "Headphones";
++	pin-switches = "Speaker", "Headphones";
++	audio-routing = "Speaker", "Speaker Amp Left OUT",
++			"Speaker", "Speaker Amp Right OUT",
++			"Speaker Amp Left IN", "HPH_L",
++			"Speaker Amp Right IN", "HPH_R",
++			"Headphones", "Headphones Switch OUTL",
++			"Headphones", "Headphones Switch OUTR",
++			"Headphones Switch INL", "Headphones Amp OUTL",
++			"Headphones Switch INR", "Headphones Amp OUTR",
++			"Headphones Amp INL", "HPH_L",
++			"Headphones Amp INR", "HPH_R",
++			"AMIC1", "MIC BIAS External1",
++			"AMIC2", "MIC BIAS Internal2",
++			"AMIC3", "MIC BIAS External1",
++			"MM_DL1", "MultiMedia1 Playback",
++			"MM_DL3", "MultiMedia3 Playback",
++			"MM_DL4", "MultiMedia4 Playback",
++			"MultiMedia2 Capture", "MM_UL2";
++
++	status = "okay";
++
++	/* Wi-Fi only: no modem, no voice calls */
++	/delete-node/ voicemmode1-dai-link;
++};
++
++&tlmm {
++	/* Owned by TZ: the vendor kernel refuses to touch these */
++	gpio-reserved-ranges = <0 4>;
++
++	cam_front_default: cam-front-default-state {
++		pins = "gpio38", "gpio128";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	cam_rear_default: cam-rear-default-state {
++		pins = "gpio20", "gpio36";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	/*
++	 * The vendor kernel leaves the four audio enable lines at their
++	 * pull-down, which keeps the amplifiers off while nothing drives them.
++	 */
++	headphones_amp_default: headphones-amp-default-state {
++		pins = "gpio41";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
++	headphones_switch_default: headphones-switch-default-state {
++		pins = "gpio48";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
++	keys_default: keys-default-state {
++		pins = "gpio91";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-up;
++	};
++
++	panel_default: panel-default-state {
++		pins = "gpio60";
++		function = "gpio";
++		drive-strength = <8>;
++		bias-disable;
++	};
++
++	sdc2_cd_default: sdc2-cd-default-state {
++		pins = "gpio67";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	speaker_amp_left_default: speaker-amp-left-default-state {
++		pins = "gpio39";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
++	speaker_amp_right_default: speaker-amp-right-default-state {
++		pins = "gpio40";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
++	ts_int_default: ts-int-default-state {
++		pins = "gpio65";
++		function = "gpio";
++		drive-strength = <8>;
++		bias-pull-up;
++	};
++
++	ts_reset_default: ts-reset-default-state {
++		pins = "gpio64";
++		function = "gpio";
++		drive-strength = <8>;
++		bias-pull-up;
++	};
++};
++
++&usb {
++	/* micro-USB: ID pin through the PMI632, no separate VBUS detection */
++	extcon = <&pmi632_uusb>, <&pmi632_uusb>;
++	vbus-supply = <&pmi632_vbus>;
++
++	status = "okay";
++};
++
++&usb_hs_phy {
++	extcon = <&pmi632_uusb>;
++
++	vdd-supply = <&pm8953_l23>;
++	vdda1p8-supply = <&pm8953_l7>;
++	vdda3p3-supply = <&pm8953_l13>;
++
++	status = "okay";
++};
++
++/*
++ * Vendor: qcom,msm-micbias1-ext-cap, qcom,msm-mbhc-hphl-swh = <1> (normally
++ * open), qcom,msm-mbhc-gnd-swh = <0> (normally closed) and the Wingtech
++ * button thresholds of def_msm8952_wcd_mbhc_cal(), the same for the
++ * current source and for micbias. The US/EURO switch (TLMM 63, which the
++ * vendor kernel drives low) has no mainline support and is left alone.
++ */
++&wcd_codec {
++	qcom,micbias1-ext-cap;
++	qcom,hphl-jack-type-normally-open;
++	qcom,mbhc-vthreshold-low = <75 225 450 500 500>;
++	qcom,mbhc-vthreshold-high = <75 225 450 500 500>;
++
++	vdd-cdc-io-supply = <&pm8953_l5>;
++	vdd-cdc-tx-rx-cx-supply = <&pm8953_s4>;
++	vdd-micbias-supply = <&pm8953_l13>;
++
++	status = "okay";
++};
++
++&wcnss {
++	vddpx-supply = <&pm8953_l5>;
++
++	status = "okay";
++};
++
++&wcnss_iris {
++	compatible = "qcom,wcn3660b";
++
++	vdddig-supply = <&pm8953_l5>;
++	vddpa-supply = <&pm8953_l9>;
++	vddrfa-supply = <&pm8953_l19>;
++	vddxo-supply = <&pm8953_l7>;
++};
++
++&wcnss_mem {
++	status = "okay";
++};
++
++&xo_board {
++	clock-frequency = <19200000>;
++};
+diff --git a/configs/gtowifi_defconfig b/configs/gtowifi_defconfig
+new file mode 100644
+index 0000000000..4d19f1956c
+--- /dev/null
++++ b/configs/gtowifi_defconfig
+@@ -0,0 +1,156 @@
++CONFIG_ARM=y
++CONFIG_SKIP_LOWLEVEL_INIT=y
++CONFIG_POSITION_INDEPENDENT=y
++CONFIG_SYS_INIT_SP_BSS_OFFSET=0x180000
++CONFIG_ARCH_SNAPDRAGON=y
++CONFIG_NR_DRAM_BANKS=24
++CONFIG_DEFAULT_DEVICE_TREE="sdm429-samsung-gtowifi"
++CONFIG_SYS_LOAD_ADDR=0xA0000000
++# CONFIG_EFI_HAVE_RUNTIME_RESET is not set
++CONFIG_EFI_RUNTIME_UPDATE_CAPSULE=y
++CONFIG_EFI_CAPSULE_ON_DISK=y
++CONFIG_EFI_CAPSULE_FIRMWARE_RAW=y
++CONFIG_BUTTON_CMD=y
++CONFIG_FIT=y
++CONFIG_FIT_VERBOSE=y
++CONFIG_BOOTSTD_FULL=y
++# CONFIG_BOOTMETH_VBE is not set
++CONFIG_BOOTDELAY=1
++CONFIG_OF_BOARD_SETUP=y
++CONFIG_USE_PREBOOT=y
++CONFIG_SAVE_PREV_BL_INITRAMFS_START_ADDR=y
++CONFIG_SYS_CBSIZE=512
++CONFIG_LOG_MAX_LEVEL=9
++CONFIG_LOG_DEFAULT_LEVEL=4
++# CONFIG_DISPLAY_CPUINFO is not set
++CONFIG_DISPLAY_BOARDINFO_LATE=y
++CONFIG_CMD_BOOTMENU=y
++CONFIG_CMD_NVEDIT_EFI=y
++CONFIG_CMD_EEPROM=y
++CONFIG_SYS_I2C_EEPROM_BUS=2
++CONFIG_SYS_I2C_EEPROM_ADDR_LEN=2
++CONFIG_SYS_EEPROM_PAGE_WRITE_BITS=5
++CONFIG_CMD_MEMINFO=y
++CONFIG_CMD_MEMINFO_MAP=y
++# CONFIG_CMD_BIND is not set
++CONFIG_CMD_CLK=y
++CONFIG_CMD_DFU=y
++CONFIG_CMD_GPIO=y
++CONFIG_CMD_I2C=y
++CONFIG_CMD_MMC=y
++CONFIG_CMD_POWEROFF=y
++CONFIG_CMD_UFS=y
++CONFIG_CMD_USB=y
++CONFIG_CMD_USB_MASS_STORAGE=y
++CONFIG_CMD_WDT=y
++CONFIG_CMD_CAT=y
++CONFIG_CMD_BMP=y
++CONFIG_CMD_EFIDEBUG=y
++CONFIG_CMD_RNG=y
++CONFIG_CMD_REGULATOR=y
++CONFIG_CMD_LOG=y
++CONFIG_OF_LIVE=y
++# CONFIG_OF_UPSTREAM is not set
++CONFIG_ENV_USE_DEFAULT_ENV_TEXT_FILE=y
++CONFIG_ENV_DEFAULT_ENV_TEXT_FILE="board/qualcomm/default.env"
++CONFIG_BUTTON_QCOM_PMIC=y
++CONFIG_CLK=y
++CONFIG_CLK_STUB=y
++CONFIG_CLK_QCOM_APQ8016=y
++CONFIG_CLK_QCOM_APQ8096=y
++CONFIG_CLK_QCOM_MILOS=y
++CONFIG_CLK_QCOM_SDM439=y
++CONFIG_CLK_QCOM_QCM2290=y
++CONFIG_CLK_QCOM_QCS404=y
++CONFIG_CLK_QCOM_QCS615=y
++CONFIG_CLK_QCOM_QCS8300=y
++CONFIG_CLK_QCOM_SA8775P=y
++CONFIG_CLK_QCOM_SDM845=y
++CONFIG_CLK_QCOM_SM6115=y
++CONFIG_CLK_QCOM_SM6125=y
++CONFIG_CLK_QCOM_SM6350=y
++CONFIG_CLK_QCOM_SM7150=y
++CONFIG_CLK_QCOM_SM8150=y
++CONFIG_CLK_QCOM_SM8250=y
++CONFIG_CLK_QCOM_SM8550=y
++CONFIG_CLK_QCOM_SM8650=y
++CONFIG_CLK_QCOM_SC7280=y
++CONFIG_CLK_QCOM_X1E80100=y
++CONFIG_DFU_MMC=y
++CONFIG_DFU_SCSI=y
++CONFIG_SYS_DFU_DATA_BUF_SIZE=0x200000
++CONFIG_USB_FUNCTION_FASTBOOT=y
++CONFIG_FASTBOOT_BUF_ADDR=0x0
++CONFIG_FASTBOOT_FLASH=y
++CONFIG_FASTBOOT_FLASH_MMC_DEV=0
++CONFIG_FASTBOOT_MMC_USER_SUPPORT=y
++CONFIG_MSM_GPIO=y
++CONFIG_QCOM_PMIC_GPIO=y
++CONFIG_DM_I2C=y
++CONFIG_SYS_I2C_QUP=y
++CONFIG_SYS_I2C_GENI=y
++CONFIG_I2C_MUX=y
++CONFIG_DM_KEYBOARD=y
++CONFIG_BUTTON_KEYBOARD=y
++CONFIG_INTERCONNECT=y
++CONFIG_INTERCONNECT_QCOM_RPMH=y
++CONFIG_INTERCONNECT_QCOM_SM8650=y
++CONFIG_IOMMU=y
++CONFIG_QCOM_HYP_SMMU=y
++CONFIG_MISC=y
++CONFIG_NVMEM=y
++CONFIG_QCOM_GENI=y
++CONFIG_I2C_EEPROM=y
++CONFIG_MMC_SDHCI=y
++CONFIG_MMC_SDHCI_ADMA=y
++CONFIG_MMC_SDHCI_MSM=y
++CONFIG_DM_MDIO=y
++CONFIG_DM_ETH_PHY=y
++CONFIG_DWC_ETH_QOS=y
++CONFIG_DWC_ETH_QOS_QCOM=y
++CONFIG_RGMII=y
++CONFIG_PHY_MICREL=y
++CONFIG_PHY_MICREL_KSZ90X1=y
++CONFIG_PHY=y
++CONFIG_PHY_QCOM_QMP_UFS=y
++CONFIG_PHY_QCOM_QUSB2=y
++CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2=y
++CONFIG_PHY_QCOM_SNPS_EUSB2=y
++CONFIG_PINCTRL=y
++CONFIG_PINCONF=y
++CONFIG_PINCTRL_QCOM_MSM8917=y
++CONFIG_QCOM_RPMH_POWER_DOMAIN=y
++CONFIG_DM_PMIC=y
++CONFIG_PMIC_QCOM=y
++CONFIG_DM_REGULATOR=y
++CONFIG_DM_REGULATOR_FIXED=y
++CONFIG_DM_REGULATOR_QCOM_RPMH=y
++CONFIG_DM_RNG=y
++CONFIG_RNG_MSM=y
++CONFIG_SCSI=y
++CONFIG_MSM_SERIAL=y
++CONFIG_MSM_GENI_SERIAL=y
++CONFIG_SOC_QCOM=y
++CONFIG_QCOM_COMMAND_DB=y
++CONFIG_QCOM_RPMH=y
++CONFIG_SPMI_MSM=y
++CONFIG_SYSINFO=y
++CONFIG_SYSINFO_SMBIOS=y
++CONFIG_SYSRESET_QCOM_PSHOLD=y
++CONFIG_USB=y
++CONFIG_USB_XHCI_HCD=y
++CONFIG_USB_XHCI_DWC3=y
++CONFIG_USB_DWC3=y
++CONFIG_USB_DWC3_GENERIC=y
++CONFIG_USB_GADGET=y
++CONFIG_UFS=y
++CONFIG_UFS_QCOM=y
++CONFIG_VIDEO=y
++# CONFIG_VIDEO_FONT_8X16 is not set
++CONFIG_VIDEO_FONT_16X32=y
++CONFIG_SYS_WHITE_ON_BLACK=y
++CONFIG_NO_FB_CLEAR=y
++CONFIG_VIDEO_SIMPLE=y
++CONFIG_WDT=y
++CONFIG_WDT_QCOM=y
++CONFIG_FS_FAT_HANDLE_SECTOR_SIZE_MISMATCH=y
