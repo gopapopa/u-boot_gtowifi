@@ -16,10 +16,10 @@ Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.c
  arch/arm/dts/gtowifi/qcom-rpmpd.h             |  229 ++
  arch/arm/dts/gtowifi/sdm429.dtsi              |  230 ++
  arch/arm/dts/gtowifi/sdm439.dtsi              |  234 ++
- .../dts/sdm429-samsung-gtowifi-u-boot.dtsi    |   39 +
+ .../dts/sdm429-samsung-gtowifi-u-boot.dtsi    |   40 +
  arch/arm/dts/sdm429-samsung-gtowifi.dts       |  998 ++++++
- configs/gtowifi_defconfig                     |  156 +
- 12 files changed, 5444 insertions(+)
+ configs/gtowifi_defconfig                     |  157 +
+ 12 files changed, 5446 insertions(+)
  create mode 100644 arch/arm/dts/dt-bindings/soc/qcom,memshare.h
  create mode 100644 arch/arm/dts/dt-bindings/sound/qcom,q6voice.h
  create mode 100644 arch/arm/dts/gtowifi/msm8937-qdsp6.dtsi
@@ -4340,10 +4340,10 @@ index 0000000000..34d9055b7e
 +};
 diff --git a/arch/arm/dts/sdm429-samsung-gtowifi-u-boot.dtsi b/arch/arm/dts/sdm429-samsung-gtowifi-u-boot.dtsi
 new file mode 100644
-index 0000000000..a5e605c9f8
+index 0000000000..e7f88fce3a
 --- /dev/null
 +++ b/arch/arm/dts/sdm429-samsung-gtowifi-u-boot.dtsi
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,40 @@
 +// SPDX-License-Identifier: GPL-2.0
 +
 +#include <dt-bindings/arm/qcom,ids.h>
@@ -4357,6 +4357,7 @@ index 0000000000..a5e605c9f8
 +			page-size = <2048>;
 +			base = <0x80000000>;
 +			append-seandroid-enforce;
++			cmdline = "lk2nd.pass-simplefb=xrgb8888";
 +
 +			kernel {
 +				u-boot {
@@ -4385,7 +4386,7 @@ index 0000000000..a5e605c9f8
 +};
 diff --git a/arch/arm/dts/sdm429-samsung-gtowifi.dts b/arch/arm/dts/sdm429-samsung-gtowifi.dts
 new file mode 100644
-index 0000000000..ae2605fb7c
+index 0000000000..df4a313ceb
 --- /dev/null
 +++ b/arch/arm/dts/sdm429-samsung-gtowifi.dts
 @@ -0,0 +1,998 @@
@@ -4462,11 +4463,11 @@ index 0000000000..ae2605fb7c
 +
 +		framebuffer0: framebuffer@90001000 {
 +			compatible = "simple-framebuffer";
-+			reg = <0x0 0x90001000 0x0 (1280 * 800 * 3)>;
++			reg = <0x0 0x90001000 0x0 (1280 * 800 * 4)>;
 +			width = <800>;
 +			height = <1280>;
-+			stride = <(800 * 3)>;
-+			format = "r8g8b8";
++			stride = <(800 * 4)>;
++			format = "x8r8g8b8";
 +
 +			clocks = <&gcc GCC_MDSS_AHB_CLK>,
 +				 <&gcc GCC_MDSS_AXI_CLK>,
@@ -5389,10 +5390,10 @@ index 0000000000..ae2605fb7c
 +};
 diff --git a/configs/gtowifi_defconfig b/configs/gtowifi_defconfig
 new file mode 100644
-index 0000000000..4d19f1956c
+index 0000000000..9b0c37abf3
 --- /dev/null
 +++ b/configs/gtowifi_defconfig
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,157 @@
 +CONFIG_ARM=y
 +CONFIG_SKIP_LOWLEVEL_INIT=y
 +CONFIG_POSITION_INDEPENDENT=y
@@ -5449,6 +5450,7 @@ index 0000000000..4d19f1956c
 +CONFIG_ENV_USE_DEFAULT_ENV_TEXT_FILE=y
 +CONFIG_ENV_DEFAULT_ENV_TEXT_FILE="board/qualcomm/default.env"
 +CONFIG_BUTTON_QCOM_PMIC=y
++CONFIG_BUTTON_REMAP_PHONE_KEYS=y
 +CONFIG_CLK=y
 +CONFIG_CLK_STUB=y
 +CONFIG_CLK_QCOM_APQ8016=y
