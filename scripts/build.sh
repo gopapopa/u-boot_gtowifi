@@ -106,7 +106,10 @@ printf 'UBOOT_COMMIT=%s\n' "$UBOOT_COMMIT" | tee -a "$LOG"
 
 for patch in "${patch_files[@]}"; do
 	printf 'Applying %s\n' "${patch#"$ROOT/"}" | tee -a "$LOG"
-	if ! git -C "$UBOOT_SRC" -c commit.gpgsign=false am --3way "$patch" \
+	if ! git -C "$UBOOT_SRC" \
+		-c user.name="U-Boot gtowifi build" \
+		-c user.email="build@users.noreply.github.com" \
+		-c commit.gpgsign=false am --3way "$patch" \
 		2>&1 | tee -a "$LOG"; then
 		echo "git am failed for $patch; unresolved paths:" >&2
 		git -C "$UBOOT_SRC" diff --name-only --diff-filter=U >&2 || true
